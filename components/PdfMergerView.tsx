@@ -107,12 +107,12 @@ export const PdfMergerView: React.FC<PdfMergerViewProps> = ({ onMergeSuccess }) 
 
         const fileId = `file-${Date.now()}-${Math.random().toString(36).substr(2, 7)}`;
         const buffer = await file.arrayBuffer();
-        fileBuffers.set(fileId, buffer);
+        fileBuffers.set(fileId, buffer.slice(0));
         fileNamesMap.set(fileId, file.name);
 
         const badgeColor = FILE_BADGE_COLORS[(fileCount + fIdx) % FILE_BADGE_COLORS.length];
 
-        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(buffer) });
+        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(buffer.slice(0)) });
         const doc = await loadingTask.promise;
         const pageTotal = doc.numPages;
 

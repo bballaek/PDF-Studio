@@ -142,7 +142,7 @@ export const PdfSplitterView: React.FC = () => {
       try {
         setIsRenderingThumbnails(true);
         const pdfjs = await getPdfJs();
-        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(pdfBytes!) });
+        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(pdfBytes!.slice(0)) });
         const doc = await loadingTask.promise;
         if (isCancelled) return;
 

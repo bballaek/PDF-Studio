@@ -41,7 +41,7 @@ export async function compressPdfDocument({
   }
 
   const pdfjs = await getPdfJs();
-  const loadingTask = pdfjs.getDocument({ data: new Uint8Array(pdfBytes) });
+  const loadingTask = pdfjs.getDocument({ data: new Uint8Array(pdfBytes.slice(0)) });
   const srcDoc = await loadingTask.promise;
   const totalPages = srcDoc.numPages;
 

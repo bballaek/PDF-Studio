@@ -151,7 +151,7 @@ export function computeAllPagesData(
 export async function processPdfDocument(options: ProcessPdfOptions): Promise<Uint8Array> {
   const { pdfBytes, rules, positions, styles, fontsMap } = options;
 
-  const pdfDoc = await PDFDocument.load(pdfBytes);
+  const pdfDoc = await PDFDocument.load(pdfBytes.slice(0));
   pdfDoc.registerFontkit(fontkit);
 
   const embeddedFonts = new Map<string, PDFFont>();

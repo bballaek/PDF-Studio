@@ -28,7 +28,7 @@ export async function mergePdfPages(
     if (!srcDoc) {
       const buffer = fileBuffers.get(p.fileId);
       if (!buffer) throw new Error(`ไม่พบข้อมูลไฟล์สำหรับ "${p.fileName}"`);
-      srcDoc = await PDFDocument.load(buffer, { ignoreEncryption: true });
+      srcDoc = await PDFDocument.load(buffer.slice(0), { ignoreEncryption: true });
       loadedDocs.set(p.fileId, srcDoc);
     }
 
@@ -52,7 +52,7 @@ export async function mergePdfDocuments(items: MergePdfItem[]): Promise<Uint8Arr
 
   for (const item of items) {
     try {
-      const srcDoc = await PDFDocument.load(item.bytes, { ignoreEncryption: true });
+      const srcDoc = await PDFDocument.load(item.bytes.slice(0), { ignoreEncryption: true });
       const copiedPages = await mergedDoc.copyPages(srcDoc, srcDoc.getPageIndices());
       for (const page of copiedPages) {
         mergedDoc.addPage(page);

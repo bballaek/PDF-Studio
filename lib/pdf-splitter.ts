@@ -12,7 +12,7 @@ export async function splitPdfAllPages(
   baseName: string,
   rotationsMap?: Map<number, number> // pageNum (1-indexed) -> rotation angle
 ): Promise<Blob> {
-  const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const srcDoc = await PDFDocument.load(pdfBytes.slice(0), { ignoreEncryption: true });
   const totalPages = srcDoc.getPageCount();
   const zip = new JSZip();
 
@@ -48,7 +48,7 @@ export async function extractSelectedPages(
   baseName: string,
   rotationsMap?: Map<number, number>
 ): Promise<{ blob: Blob; isZip: boolean; downloadName: string }> {
-  const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const srcDoc = await PDFDocument.load(pdfBytes.slice(0), { ignoreEncryption: true });
   const totalPages = srcDoc.getPageCount();
   const cleanName = baseName.replace(/\.pdf$/i, '');
 
@@ -116,7 +116,7 @@ export async function splitByRanges(
   baseName: string,
   rotationsMap?: Map<number, number>
 ): Promise<Blob> {
-  const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const srcDoc = await PDFDocument.load(pdfBytes.slice(0), { ignoreEncryption: true });
   const totalPages = srcDoc.getPageCount();
   const cleanName = baseName.replace(/\.pdf$/i, '');
   const zip = new JSZip();

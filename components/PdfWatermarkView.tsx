@@ -108,7 +108,7 @@ export const PdfWatermarkView: React.FC = () => {
     async function renderPage() {
       try {
         const pdfjs = await getPdfJs();
-        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(pdfBytes!) });
+        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(pdfBytes!.slice(0)) });
         const doc = await loadingTask.promise;
         if (isCancelled) return;
         pdfDocRef.current = doc;

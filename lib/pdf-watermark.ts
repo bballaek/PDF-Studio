@@ -61,7 +61,7 @@ export async function applyWatermarkToPdf({
   watermark,
   fontsMap,
 }: ApplyWatermarkOptions): Promise<Uint8Array> {
-  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const doc = await PDFDocument.load(pdfBytes.slice(0), { ignoreEncryption: true });
   doc.registerFontkit(fontkit);
 
   // Load font

@@ -29,11 +29,11 @@ const fontBufferCache = new Map<string, ArrayBuffer>();
 
 export async function getFontArrayBuffer(font: FontItem): Promise<ArrayBuffer> {
   if (font.buffer) {
-    return font.buffer;
+    return font.buffer.slice(0);
   }
 
   if (fontBufferCache.has(font.id)) {
-    return fontBufferCache.get(font.id)!;
+    return fontBufferCache.get(font.id)!.slice(0);
   }
 
   if (font.url) {
@@ -43,18 +43,18 @@ export async function getFontArrayBuffer(font: FontItem): Promise<ArrayBuffer> {
     }
     const buffer = await response.arrayBuffer();
     fontBufferCache.set(font.id, buffer);
-    return buffer;
+    return buffer.slice(0);
   }
 
   throw new Error(`No buffer or URL available for font: ${font.name}`);
 }
 
 export function registerCustomFontBuffer(id: string, buffer: ArrayBuffer, family: string, name: string): FontItem {
-  fontBufferCache.set(id, buffer);
+  fontBufferCache.set(id, buffer.slice(0));
 
   // Register font in the browser document so canvas / UI can render preview with it!
   try {
-    const fontFace = new FontFace(family, buffer);
+    const fontFace = new FontFace(family, buffer.slice(0));
     fontFace.load().then((loadedFace) => {
       document.fonts.add(loadedFace);
     }).catch(err => console.warn('Could not add FontFace to document:', err));
@@ -67,7 +67,7 @@ export function registerCustomFontBuffer(id: string, buffer: ArrayBuffer, family
     name,
     family,
     source: 'local_file',
-    buffer,
+    buffer: buffer.slice(0),
   };
 }
 

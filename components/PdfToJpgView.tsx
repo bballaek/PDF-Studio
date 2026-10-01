@@ -82,7 +82,7 @@ export const PdfToJpgView: React.FC = () => {
       try {
         setIsRenderingPreviews(true);
         const pdfjs = await getPdfJs();
-        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(pdfBytes!) });
+        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(pdfBytes!.slice(0)) });
         const doc = await loadingTask.promise;
         if (isCancelled) return;
 
@@ -140,7 +140,7 @@ export const PdfToJpgView: React.FC = () => {
     try {
       setIsConverting(true);
       const pdfjs = await getPdfJs();
-      const loadingTask = pdfjs.getDocument({ data: new Uint8Array(pdfBytes) });
+      const loadingTask = pdfjs.getDocument({ data: new Uint8Array(pdfBytes.slice(0)) });
       const doc = await loadingTask.promise;
 
       const page = await doc.getPage(pageNum);
@@ -194,7 +194,7 @@ export const PdfToJpgView: React.FC = () => {
       setProgressPercent(0);
 
       const pdfjs = await getPdfJs();
-      const loadingTask = pdfjs.getDocument({ data: new Uint8Array(pdfBytes) });
+      const loadingTask = pdfjs.getDocument({ data: new Uint8Array(pdfBytes.slice(0)) });
       const doc = await loadingTask.promise;
       const zip = new JSZip();
 
