@@ -2,7 +2,7 @@ export type NumberFormatType = 'arabic' | 'thai' | 'roman_lower' | 'roman_upper'
 
 export type NumberingMode = 'continuous' | 'restart' | 'custom_start' | 'none';
 
-export type FontSource = 'preset' | 'local_file' | 'local_system';
+export type FontSource = 'preset';
 
 export interface FontItem {
   id: string;
@@ -81,13 +81,6 @@ export interface GlobalStyleSettings {
   bold: boolean;
   skipFirstPage: boolean; // e.g. skip cover
   excludedPages: string;  // comma separated, e.g. "1, 3"
-}
-
-export interface PdfMetadata {
-  name: string;
-  size: number;
-  pageCount: number;
-  pageSizes: { width: number; height: number }[];
 }
 
 export type AppMode = 'numbering' | 'merge' | 'split' | 'compress' | 'watermark' | 'pdf2jpg';

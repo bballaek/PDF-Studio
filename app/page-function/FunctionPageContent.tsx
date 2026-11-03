@@ -1,0 +1,1139 @@
+'use client';
+
+import Link from 'next/link';
+import Image from 'next/image';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import JSZip from 'jszip';
+import { PDFDocument } from 'pdf-lib';
+import {
+  Check,
+  ChevronDown,
+  FilePlus2,
+  FileText,
+  GripVertical,
+  LoaderCircle,
+  Trash2,
+  X,
+} from 'lucide-react';
+import type { AppMode } from '@/lib/types';
+import type { CompressionLevel, GlobalStyleSettings, MergePdfItem, NumberFormatType, PageRangeRule, PositionSettings, WatermarkSettings } from '@/lib/types';
+import { getPdfJs } from '@/lib/pdfjs-worker';
+import { PRESET_FONTS } from '@/lib/font-manager';
+import { processPdfDocument } from '@/lib/pdf-processor';
+import { mergePdfDocuments } from '@/lib/pdf-merger';
+import { extractSelectedPages, splitByRanges, splitPdfAllPages } from '@/lib/pdf-splitter';
+import { compressPdfDocument } from '@/lib/pdf-compressor';
+import { applyWatermarkToPdf } from '@/lib/pdf-watermark';
+import styles from '../page/page.module.css';
+
+type ToolInfo = {
+  mode: AppMode;
+  title: string;
+  description: string;
+  introduction: string;
+  benefits: string[];
+};
+
+type OtherTool = Pick<ToolInfo, 'mode' | 'title'>;
+
+type UploadedPdf = {
+  id: string;
+  name: string;
+  size: number;
+  pages: number | null;
+  preview: string | null;
+  previewWidth: number | null;
+  previewHeight: number | null;
+  bytes: ArrayBuffer;
+};
+
+type DeleteRequest = { type: 'all' } | { type: 'single'; file: UploadedPdf };
+
+type ToolSettings = Record<string, string | boolean>;
+
+function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+async function inspectPdf(file: File, index: number, bytes: ArrayBuffer): Promise<UploadedPdf> {
+  const pdfjs = await getPdfJs();
+  const loadingTask = pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) });
+  const doc = await loadingTask.promise;
+
+  try {
+    const page = await doc.getPage(1);
+    const viewport = page.getViewport({ scale: 0.8 });
+    const canvas = document.createElement('canvas');
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    await page.render({ canvas, viewport }).promise;
+
+    return {
+      id: `${file.name}-${file.lastModified}-${index}`,
+      name: file.name,
+      size: file.size,
+      pages: doc.numPages,
+      preview: canvas.toDataURL('image/jpeg', 0.82),
+      previewWidth: canvas.width,
+      previewHeight: canvas.height,
+      bytes,
+    };
+  } finally {
+    await loadingTask.destroy();
+  }
+}
+
+function downloadBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function parsePageRanges(input: string, totalPages: number): number[][] {
+  const parts = input.split(',').map((part) => part.trim()).filter(Boolean);
+  if (!parts.length) throw new Error('ระบุช่วงหน้าที่ต้องการ เช่น 1-3, 5');
+
+  const ranges = parts.map((part) => {
+    if (!/^\d+(?:\s*-\s*\d+)?$/.test(part)) throw new Error(`ช่วงหน้า “${part}” ไม่ถูกต้อง`);
+    const [rawStart, rawEnd] = part.split('-').map((value) => Number(value.trim()));
+    const start = rawStart;
+    const end = rawEnd ?? rawStart;
+    if (start < 1 || end < start || end > totalPages) {
+      throw new Error(`ช่วงหน้า “${part}” ต้องอยู่ระหว่าง 1-${totalPages}`);
+    }
+    return [start, end];
+  });
+
+  return ranges;
+}
+
+export function FunctionPageContent({
+  tool,
+  otherTools,
+}: {
+  tool: ToolInfo;
+  otherTools: OtherTool[];
+}) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const chooseFileButton = useRef<HTMLButtonElement>(null);
+  const clearAllButton = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  const dialogCancelButton = useRef<HTMLButtonElement>(null);
+  const dialogReturnFocus = useRef<HTMLButtonElement | null>(null);
+  const [files, setFiles] = useState<UploadedPdf[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [draggedFileId, setDraggedFileId] = useState<string | null>(null);
+  const [dropTargetId, setDropTargetId] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [keepMetadata, setKeepMetadata] = useState(true);
+  const [compressPdf, setCompressPdf] = useState(false);
+  const [deleteRequest, setDeleteRequest] = useState<DeleteRequest | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [settings, setSettings] = useState<ToolSettings>({
+    numberPosition: 'bottom-center',
+    numberFormat: 'arabic',
+    numberRange: '',
+    numberStart: '1',
+    numberFont: 'sarabun',
+    numberFontSize: '12',
+    numberColor: '#1e293b',
+    numberBold: false,
+    skipFirstPage: false,
+    headerText: '',
+    footerText: '',
+    splitMethod: 'range',
+    splitRange: '',
+    splitSeparateFiles: false,
+    splitRotation: '0',
+    compressionLevel: 'medium',
+    watermarkText: 'ตัวอย่าง',
+    watermarkOpacity: '30',
+    watermarkPattern: 'diagonal',
+    watermarkScope: 'all',
+    watermarkPages: '',
+    watermarkColor: '#94a3b8',
+    watermarkFontSize: '48',
+    watermarkFont: 'sarabun',
+    imageFormat: 'jpg',
+    imageResolution: '150',
+    imagePages: '',
+    imageQuality: '92',
+  });
+
+  useEffect(() => {
+    if (deleteRequest) dialogCancelButton.current?.focus();
+  }, [deleteRequest]);
+
+  const addFiles = async (incomingFiles: File[]) => {
+    const pdfs = incomingFiles.filter(
+      (file) => file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'),
+    );
+    if (!pdfs.length) {
+      setError('เลือกไฟล์ PDF เพื่อแสดงตัวอย่าง');
+      return;
+    }
+
+    setError('');
+    setIsLoading(true);
+    const loaded: UploadedPdf[] = [];
+
+    for (const [index, file] of pdfs.entries()) {
+      const id = `${file.name}-${file.lastModified}-${index + files.length}`;
+      let bytes: ArrayBuffer;
+      try {
+        bytes = await file.arrayBuffer();
+      } catch (cause) {
+        console.error(`Could not read PDF ${file.name}:`, cause);
+        setError(`อ่านไฟล์ ${file.name} ไม่สำเร็จ`);
+        continue;
+      }
+
+      let pages: number | null = null;
+      let preview: string | null = null;
+      let previewWidth: number | null = null;
+      let previewHeight: number | null = null;
+      try {
+        const document = await PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
+        pages = document.getPageCount();
+      } catch (cause) {
+        console.warn(`Could not inspect PDF structure for ${file.name}:`, cause);
+      }
+      try {
+        const inspected = await inspectPdf(file, index + files.length, bytes);
+        pages ??= inspected.pages;
+        preview = inspected.preview;
+        previewWidth = inspected.previewWidth;
+        previewHeight = inspected.previewHeight;
+      } catch (cause) {
+        console.warn(`Could not render PDF preview for ${file.name}:`, cause);
+      }
+      loaded.push({ id, name: file.name, size: file.size, pages, preview, previewWidth, previewHeight, bytes });
+    }
+
+    setFiles((current) => (tool.mode === 'merge' ? [...current, ...loaded] : loaded));
+    setIsLoading(false);
+  };
+
+  const handleFileInput = (event: ChangeEvent<HTMLInputElement>) => {
+    void addFiles(Array.from(event.target.files ?? []));
+    event.target.value = '';
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+    void addFiles(Array.from(event.dataTransfer.files));
+  };
+
+  const cancelDelete = () => {
+    setDeleteRequest(null);
+    window.requestAnimationFrame(() => dialogReturnFocus.current?.focus());
+  };
+
+  const confirmDelete = () => {
+    if (!deleteRequest) return;
+
+    if (deleteRequest.type === 'all') {
+      clearFiles();
+      setDeleteRequest(null);
+      window.requestAnimationFrame(() => chooseFileButton.current?.focus());
+      return;
+    }
+
+    setFiles((current) => current.filter((file) => file.id !== deleteRequest.file.id));
+    setDeleteRequest(null);
+    window.requestAnimationFrame(() => {
+      if (files.length === 1) chooseFileButton.current?.focus();
+      else clearAllButton.current?.focus();
+    });
+  };
+
+  const handleDialogKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      cancelDelete();
+      return;
+    }
+
+    if (event.key !== 'Tab') return;
+    const focusable = Array.from(dialog.current?.querySelectorAll<HTMLButtonElement>('button:not([disabled])') ?? []);
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  };
+
+  const reorderFiles = (sourceId: string, targetId: string) => {
+    if (sourceId === targetId) return;
+    setFiles((current) => {
+      const sourceIndex = current.findIndex((file) => file.id === sourceId);
+      const targetIndex = current.findIndex((file) => file.id === targetId);
+      if (sourceIndex < 0 || targetIndex < 0) return current;
+      const next = [...current];
+      const [movedFile] = next.splice(sourceIndex, 1);
+      next.splice(targetIndex, 0, movedFile);
+      return next;
+    });
+  };
+
+  const moveFileByKeyboard = (id: string, direction: -1 | 1) => {
+    setFiles((current) => {
+      const sourceIndex = current.findIndex((file) => file.id === id);
+      const targetIndex = sourceIndex + direction;
+      if (sourceIndex < 0 || targetIndex < 0 || targetIndex >= current.length) return current;
+      const next = [...current];
+      [next[sourceIndex], next[targetIndex]] = [next[targetIndex], next[sourceIndex]];
+      return next;
+    });
+  };
+
+  const clearFiles = () => {
+    setFiles([]);
+    setError('');
+    setProgress(0);
+  };
+
+  const updateSetting = (key: string, value: string | boolean) => {
+    setSettings((current) => ({ ...current, [key]: value }));
+  };
+
+  const handleProcess = async () => {
+    if (!files.length || isLoading || isProcessing) return;
+    setError('');
+    setIsProcessing(true);
+    setProgress(0);
+
+    try {
+      const primaryFile = files[0];
+      const totalPages = primaryFile.pages ?? (await PDFDocument.load(primaryFile.bytes.slice(0), { ignoreEncryption: true })).getPageCount();
+      const baseName = primaryFile.name.replace(/\.pdf$/i, '') || 'document';
+
+      if (tool.mode === 'merge') {
+        if (files.length < 2) throw new Error('เพิ่ม PDF อย่างน้อย 2 ไฟล์เพื่อรวมเอกสาร');
+        const items: MergePdfItem[] = await Promise.all(files.map(async (file) => {
+          const document = await PDFDocument.load(file.bytes.slice(0), { ignoreEncryption: true });
+          return {
+            id: file.id,
+            name: file.name,
+            size: file.size,
+            pageCount: document.getPageCount(),
+            bytes: file.bytes,
+          };
+        }));
+        const mergedBytes = await mergePdfDocuments(items);
+        const mergedDoc = await PDFDocument.load(mergedBytes);
+        if (keepMetadata) {
+          const sourceDoc = await PDFDocument.load(primaryFile.bytes.slice(0), { ignoreEncryption: true });
+          mergedDoc.setTitle(sourceDoc.getTitle() || baseName);
+          if (sourceDoc.getAuthor()) mergedDoc.setAuthor(sourceDoc.getAuthor()!);
+          if (sourceDoc.getSubject()) mergedDoc.setSubject(sourceDoc.getSubject()!);
+          const keywords = sourceDoc.getKeywords();
+          if (keywords) mergedDoc.setKeywords(keywords.split(/[ ,]+/).filter(Boolean));
+        }
+        let output = await mergedDoc.save({ useObjectStreams: true });
+        if (compressPdf) {
+          const compressed = await compressPdfDocument({
+            pdfBytes: output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength) as ArrayBuffer,
+            level: 'medium',
+            onProgress: setProgress,
+          });
+          output = compressed.compressedBytes;
+        }
+        downloadBlob(new Blob([output as BlobPart], { type: 'application/pdf' }), `${baseName}_merged.pdf`);
+      } else if (tool.mode === 'numbering') {
+        const ranges = String(settings.numberRange ?? '').trim()
+          ? parsePageRanges(String(settings.numberRange), totalPages)
+          : [[1, totalPages]];
+        const format = String(settings.numberFormat) as NumberFormatType;
+        const atTop = String(settings.numberPosition).startsWith('top');
+        const alignRight = String(settings.numberPosition).endsWith('right');
+        const alignLeft = String(settings.numberPosition).endsWith('left');
+        const numberSlot = `${atTop ? 'header' : 'footer'}${alignRight ? 'Right' : alignLeft ? 'Left' : 'Center'}` as
+          | 'headerRight' | 'headerCenter' | 'headerLeft' | 'footerRight' | 'footerCenter' | 'footerLeft';
+        const startNumber = Math.max(1, Number(settings.numberStart) || 1);
+        const headerText = String(settings.headerText).trim();
+        const footerText = String(settings.footerText).trim();
+        const rules: PageRangeRule[] = ranges.map(([startPage, endPage], index) => ({
+          id: `range-${index}`,
+          title: `ช่วงหน้า ${startPage}-${endPage}`,
+          enabled: true,
+          startPage,
+          endPage,
+          pageNumberingMode: startNumber === 1 ? 'continuous' : 'custom_start',
+          customStartNumber: startNumber,
+          numberFormat: format,
+          headerLeft: numberSlot === 'headerLeft' ? '{page}' : '',
+          headerCenter: [headerText, numberSlot === 'headerCenter' ? '{page}' : ''].filter(Boolean).join(' '),
+          headerRight: numberSlot === 'headerRight' ? '{page}' : '',
+          footerLeft: numberSlot === 'footerLeft' ? '{page}' : '',
+          footerCenter: [numberSlot === 'footerCenter' ? '{page}' : '', footerText].filter(Boolean).join(' '),
+          footerRight: numberSlot === 'footerRight' ? '{page}' : '',
+        }));
+        const positions: PositionSettings = {
+          topMargin: 35, bottomMargin: 35, leftMargin: 45, rightMargin: 45,
+          headerYOffset: 0, footerYOffset: 0, showDividers: false, dividerColor: '#cbd5e1', dividerWidth: 0.75,
+          headerBgEnabled: false, headerBgColor: '#f1f5f9', headerBgHeight: 45, headerBgOpacity: 1, headerBgFullWidth: true,
+          footerBgEnabled: false, footerBgColor: '#f1f5f9', footerBgHeight: 45, footerBgOpacity: 1, footerBgFullWidth: true,
+        };
+        const styles: GlobalStyleSettings = {
+          fontId: String(settings.numberFont),
+          fontSize: Number(settings.numberFontSize) || 12,
+          textColor: String(settings.numberColor),
+          opacity: 1,
+          bold: settings.numberBold === true,
+          skipFirstPage: settings.skipFirstPage === true,
+          excludedPages: '',
+        };
+        const output = await processPdfDocument({
+          pdfBytes: primaryFile.bytes,
+          rules,
+          positions,
+          styles,
+          fontsMap: new Map(PRESET_FONTS.map((font) => [font.id, font])),
+        });
+        downloadBlob(new Blob([output as BlobPart], { type: 'application/pdf' }), `${baseName}_numbered.pdf`);
+      } else if (tool.mode === 'split') {
+        const method = String(settings.splitMethod);
+        const rotation = Number(settings.splitRotation) || 0;
+        const rotations = new Map(Array.from({ length: totalPages }, (_, index) => [index + 1, rotation]));
+        let output: Blob;
+        if (method === 'all') {
+          output = await splitPdfAllPages(primaryFile.bytes, primaryFile.name, rotations);
+        } else {
+          const pages = parsePageRanges(String(settings.splitRange), totalPages);
+          if (method === 'range') {
+            output = await splitByRanges(primaryFile.bytes, String(settings.splitRange), primaryFile.name, rotations);
+          } else {
+            const selected = pages.flatMap(([start, end]) => Array.from({ length: end - start + 1 }, (_, index) => start + index));
+            const result = await extractSelectedPages(
+              primaryFile.bytes,
+              selected,
+              settings.splitSeparateFiles === true,
+              primaryFile.name,
+              rotations,
+            );
+            output = result.blob;
+            downloadBlob(output, result.downloadName);
+            return;
+          }
+        }
+        downloadBlob(output, `${baseName}_split_pages.zip`);
+      } else if (tool.mode === 'compress') {
+        const levelMap: Record<string, CompressionLevel> = { quality: 'basic', medium: 'medium', small: 'small' };
+        const result = await compressPdfDocument({
+          pdfBytes: primaryFile.bytes,
+          level: levelMap[String(settings.compressionLevel)] ?? 'medium',
+          onProgress: setProgress,
+        });
+        downloadBlob(new Blob([result.compressedBytes as BlobPart], { type: 'application/pdf' }), `${baseName}_compressed.pdf`);
+      } else if (tool.mode === 'watermark') {
+        const watermark: WatermarkSettings = {
+          text: String(settings.watermarkText).trim(),
+          pattern: String(settings.watermarkPattern) as WatermarkSettings['pattern'],
+          fontSize: Number(settings.watermarkFontSize) || 48,
+          opacity: Number(settings.watermarkOpacity) / 100,
+          color: String(settings.watermarkColor),
+          fontId: String(settings.watermarkFont),
+          scope: String(settings.watermarkScope) as WatermarkSettings['scope'],
+          customPages: String(settings.watermarkPages),
+          angle: -45,
+        };
+        if (!watermark.text) throw new Error('กรอกข้อความลายน้ำก่อนเริ่มทำงาน');
+        if (watermark.scope === 'custom') parsePageRanges(watermark.customPages, totalPages);
+        const output = await applyWatermarkToPdf({
+          pdfBytes: primaryFile.bytes,
+          watermark,
+          fontsMap: new Map(PRESET_FONTS.map((font) => [font.id, font])),
+        });
+        downloadBlob(new Blob([output as BlobPart], { type: 'application/pdf' }), `${baseName}_watermarked.pdf`);
+      } else if (tool.mode === 'pdf2jpg') {
+        const pdfjs = await getPdfJs();
+        const document = await pdfjs.getDocument({ data: new Uint8Array(primaryFile.bytes.slice(0)) }).promise;
+        const zip = new JSZip();
+        const format = String(settings.imageFormat) === 'png' ? 'png' : 'jpeg';
+        const extension = format === 'png' ? 'png' : 'jpg';
+        const scale = Number(settings.imageResolution) / 72;
+        const imagePages = String(settings.imagePages).trim()
+          ? parsePageRanges(String(settings.imagePages), document.numPages).flatMap(([start, end]) => Array.from({ length: end - start + 1 }, (_, index) => start + index))
+          : Array.from({ length: document.numPages }, (_, index) => index + 1);
+        for (const [pageIndex, pageNumber] of imagePages.entries()) {
+          const page = await document.getPage(pageNumber);
+          const viewport = page.getViewport({ scale });
+          const canvas = window.document.createElement('canvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvas, viewport }).promise;
+          const quality = Math.min(1, Math.max(0.1, Number(settings.imageQuality) / 100));
+          const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, `image/${format}`, quality));
+          if (!blob) throw new Error(`แปลงหน้า ${pageNumber} ไม่สำเร็จ`);
+          zip.file(`${baseName}_page_${String(pageNumber).padStart(String(document.numPages).length, '0')}.${extension}`, blob);
+          setProgress(Math.round(((pageIndex + 1) / imagePages.length) * 100));
+        }
+        const output = await zip.generateAsync({ type: 'blob' });
+        downloadBlob(output, `${baseName}_images.zip`);
+      }
+    } catch (cause) {
+      console.error(`Failed to process ${tool.mode} PDF:`, cause);
+      setError(cause instanceof Error ? cause.message : 'ประมวลผลไฟล์ไม่สำเร็จ กรุณาลองอีกครั้ง');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const totalPages = files.reduce((total, file) => total + (file.pages ?? 0), 0);
+  const unknownPageCount = files.filter((file) => file.pages === null).length;
+  const totalSize = files.reduce((total, file) => total + file.size, 0);
+  const isMerge = tool.mode === 'merge';
+  const pageSummary = unknownPageCount
+    ? `${totalPages} หน้า · อีก ${unknownPageCount} ไฟล์ยังไม่ทราบจำนวนหน้า`
+    : `${totalPages} หน้า`;
+  const fileSummary = `${files.length} ไฟล์ · ${pageSummary} · ${formatBytes(totalSize)}`;
+  const canProcess = files.length > 0
+    && files.every((file) => file.bytes.byteLength > 0)
+    && !isLoading
+    && !isProcessing
+    && (tool.mode !== 'merge' || files.length > 1)
+    && (tool.mode !== 'watermark' || (Boolean(String(settings.watermarkText).trim())
+      && (settings.watermarkScope !== 'custom' || Boolean(String(settings.watermarkPages).trim()))))
+    && (tool.mode !== 'split' || settings.splitMethod === 'all' || Boolean(String(settings.splitRange).trim()));
+
+  return (
+    <div className={styles.functionContent}>
+      <div inert={deleteRequest !== null}>
+      <header className={styles.functionHeading}>
+        <h1 className={styles.functionTitle}>{tool.title}</h1>
+        <p className={styles.functionDescription}>{tool.description}</p>
+      </header>
+
+      {!files.length ? (
+        <section
+          className={`${styles.filePanel} ${isDragging ? styles.filePanelDragging : ''}`}
+          aria-label="พื้นที่เลือกไฟล์"
+          onDragEnter={(event) => {
+            event.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragOver={(event) => event.preventDefault()}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              setIsDragging(false);
+            }
+          }}
+          onDrop={handleDrop}
+        >
+          <input
+            ref={fileInput}
+            className={styles.uploadInput}
+            type="file"
+            accept="application/pdf,.pdf"
+            multiple={isMerge}
+            onChange={handleFileInput}
+            aria-label="เลือกไฟล์ PDF"
+          />
+          <div className={styles.dropZone}>
+            <span className={styles.dropIcon} aria-hidden="true">
+              {isLoading ? <LoaderCircle size={24} className={styles.loadingIcon} /> : <FileText size={24} strokeWidth={1.8} />}
+            </span>
+            <button
+              ref={chooseFileButton}
+              type="button"
+              className={styles.chooseFilesButton}
+              disabled={isLoading}
+              onClick={() => fileInput.current?.click()}
+            >
+              <FilePlus2 size={18} aria-hidden="true" />
+              {isLoading ? 'กำลังโหลดไฟล์...' : 'เลือกไฟล์ PDF'}
+            </button>
+            <p className={styles.dropHint}>หรือลากไฟล์ PDF มาวางที่นี่</p>
+          </div>
+          <p className={styles.fileNote}>Up to 100 MB per file</p>
+          {error && <p className={styles.uploadError} role="alert">{error}</p>}
+        </section>
+      ) : (
+        <section className={styles.uploadedWorkspace} aria-label="จัดการไฟล์ PDF">
+          <div className={styles.uploadedFilesPanel}>
+            <div className={styles.uploadedPanelHeader}>
+              <div className={styles.uploadedPanelHeading}>
+                <h2 className={styles.uploadedPanelTitle}>
+                  {isMerge ? 'ไฟล์ที่ต้องการรวม' : 'ไฟล์ PDF'} <span>({files.length})</span>
+                </h2>
+              </div>
+              <div className={styles.uploadedPanelActions}>
+                <button
+                  type="button"
+                  className={styles.secondaryAction}
+                  onClick={() => fileInput.current?.click()}
+                  disabled={isLoading}
+                  aria-label="เพิ่มไฟล์"
+                >
+                  <FilePlus2 size={16} aria-hidden="true" />
+                  <span className={styles.actionTooltip} aria-hidden="true">เพิ่มไฟล์</span>
+                </button>
+                <button
+                  ref={clearAllButton}
+                  type="button"
+                  className={styles.clearAction}
+                  onClick={(event) => {
+                    dialogReturnFocus.current = event.currentTarget;
+                    setDeleteRequest({ type: 'all' });
+                  }}
+                  aria-label="ล้างทั้งหมด"
+                >
+                  <X size={16} aria-hidden="true" />
+                  <span className={styles.actionTooltip} aria-hidden="true">ล้างทั้งหมด</span>
+                </button>
+              </div>
+            </div>
+
+            <input
+              ref={fileInput}
+              className={styles.uploadInput}
+              type="file"
+              accept="application/pdf,.pdf"
+              multiple={isMerge}
+              onChange={handleFileInput}
+              aria-label="เพิ่มไฟล์ PDF"
+            />
+
+            <div className={styles.uploadedFileGrid}>
+              {files.map((file, index) => (
+                <article
+                  className={`${styles.uploadedFileCard} ${draggedFileId === file.id ? styles.uploadedFileCardDragging : ''} ${dropTargetId === file.id ? styles.uploadedFileCardDropTarget : ''}`}
+                  key={file.id}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    setDropTargetId(file.id);
+                  }}
+                  onDragLeave={() => setDropTargetId((current) => current === file.id ? null : current)}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    const sourceId = event.dataTransfer.getData('text/plain') || draggedFileId;
+                    if (sourceId) reorderFiles(sourceId, file.id);
+                    setDraggedFileId(null);
+                    setDropTargetId(null);
+                  }}
+                >
+                  <button
+                    type="button"
+                    className={styles.dragHandle}
+                    draggable
+                    aria-label={`ลากเพื่อจัดลำดับ ${file.name} หรือใช้ปุ่มลูกศรขึ้นลง`}
+                    onKeyDown={(event) => {
+                      if (event.key === 'ArrowUp') {
+                        event.preventDefault();
+                        moveFileByKeyboard(file.id, -1);
+                      } else if (event.key === 'ArrowDown') {
+                        event.preventDefault();
+                        moveFileByKeyboard(file.id, 1);
+                      }
+                    }}
+                    onDragStart={(event) => {
+                      setDraggedFileId(file.id);
+                      setDropTargetId(null);
+                      event.dataTransfer.effectAllowed = 'move';
+                      event.dataTransfer.setData('text/plain', file.id);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedFileId(null);
+                      setDropTargetId(null);
+                    }}
+                  >
+                    <GripVertical size={18} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.removeFileButton}
+                    onClick={(event) => {
+                      dialogReturnFocus.current = event.currentTarget;
+                      setDeleteRequest({ type: 'single', file });
+                    }}
+                    aria-label={`นำ ${file.name} ออก`}
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                  <div className={styles.pdfPreviewFrame}>
+                    {file.preview ? (
+                      <Image
+                        src={file.preview}
+                        alt={`ตัวอย่างหน้าแรกของ ${file.name}`}
+                        width={file.previewWidth ?? 1}
+                        height={file.previewHeight ?? 1}
+                        sizes="(max-width: 760px) 100vw, 15rem"
+                        unoptimized
+                      />
+                    ) : (
+                      <div className={styles.pdfPreviewUnavailable}>
+                        <FileText size={28} aria-hidden="true" />
+                        <span>ไม่มีภาพตัวอย่าง</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className={styles.uploadedFileInfo}>
+                    <span className={styles.fileOrder} aria-label={`ลำดับที่ ${index + 1}`}>
+                      {index + 1}
+                    </span>
+                    <div className={styles.uploadedFileText}>
+                      <p className={styles.uploadedFileName} title={file.name}>{file.name}</p>
+                      <p className={styles.uploadedFileMeta}>
+                        {formatBytes(file.size)} · {file.pages === null ? 'อ่านจำนวนหน้าไม่ได้' : `${file.pages} หน้า`}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              ))}
+              {isLoading && (
+                <div className={styles.loadingFileCard} role="status">
+                  <LoaderCircle size={20} className={styles.loadingIcon} />
+                  กำลังสร้างตัวอย่างไฟล์...
+                </div>
+              )}
+            </div>
+            {error && <p className={styles.uploadError} role="alert">{error}</p>}
+          </div>
+
+          <aside className={styles.settingsPanel} aria-label={`ตั้งค่า${tool.title}`}>
+            <div className={styles.settingsPanelInner}>
+              <h2 className={styles.settingsTitle}>ตั้งค่า{tool.title}</h2>
+              <p className={styles.settingsSummary}>{fileSummary}</p>
+
+              {isMerge ? (
+                <div className={styles.settingsOptions}>
+                  <label className={styles.settingsToggle}>
+                    <input
+                      type="checkbox"
+                      checked={compressPdf}
+                      onChange={(event) => setCompressPdf(event.target.checked)}
+                    />
+                    <span className={styles.toggleTrack} aria-hidden="true"><span /></span>
+                    <span className={styles.settingsOptionCopy}>
+                      <strong>บีบอัด PDF</strong>
+                      <small>ลดขนาดไฟล์โดยคงคุณภาพภาพไว้</small>
+                    </span>
+                  </label>
+                  <label className={styles.settingsToggle}>
+                    <input
+                      type="checkbox"
+                      checked={keepMetadata}
+                      onChange={(event) => setKeepMetadata(event.target.checked)}
+                    />
+                    <span className={styles.toggleTrack} aria-hidden="true"><span /></span>
+                    <span className={styles.settingsOptionCopy}>
+                      <strong>เก็บข้อมูลเอกสาร</strong>
+                      <small>ใช้ชื่อเรื่อง ผู้เขียน และคีย์เวิร์ดจากไฟล์แรก</small>
+                    </span>
+                  </label>
+                </div>
+              ) : (
+                <ModeSettings mode={tool.mode} settings={settings} onChange={updateSetting} />
+              )}
+
+            </div>
+            <button type="button" className={styles.processButton} disabled={!canProcess} onClick={() => void handleProcess()}>
+              {isProcessing ? <LoaderCircle size={17} className={styles.loadingIcon} aria-hidden="true" /> : <FileText size={17} aria-hidden="true" />}
+              {isProcessing
+                ? `กำลังประมวลผล ${progress ? `${progress}%` : ''}`.trim()
+                : isMerge ? `รวม ${files.length} ไฟล์` : `เริ่ม${tool.title}`}
+            </button>
+            <p className={styles.processNote}>
+              {isProcessing
+                ? 'กำลังประมวลผลไฟล์บนอุปกรณ์ของคุณ'
+                : isMerge && files.length < 2
+                  ? 'เพิ่ม PDF อย่างน้อยอีกหนึ่งไฟล์เพื่อรวมเอกสาร'
+                  : 'ประมวลผลในอุปกรณ์ของคุณ · ไม่มีการอัปโหลดไฟล์'}
+            </p>
+          </aside>
+        </section>
+      )}
+
+      {error && files.length > 0 && <p className={styles.uploadError} role="alert">{error}</p>}
+
+      {!files.length && (
+        <section className={styles.functionDetails}>
+          <p className={styles.functionIntroduction}>{tool.introduction}</p>
+          <ul className={styles.benefitList}>
+            {tool.benefits.map((benefit) => (
+              <li key={benefit}>
+                <span className={styles.benefitIcon} aria-hidden="true">
+                  <span className={styles.benefitCheck}><Check size={11} strokeWidth={2.5} /></span>
+                </span>
+                <span>{benefit}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {!files.length && (
+        <nav className={styles.otherTools} aria-label="เครื่องมืออื่น">
+          <span>เครื่องมืออื่น:</span>
+          {otherTools.map(({ mode, title }) => (
+            <Link href={{ pathname: '/page-function', query: { mode } }} key={mode}>
+              {title}
+            </Link>
+          ))}
+        </nav>
+      )}
+      </div>
+
+      {deleteRequest && (
+        <div
+          className={styles.deleteModalBackdrop}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) cancelDelete();
+          }}
+        >
+          <div
+            ref={dialog}
+            className={styles.deleteModal}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-modal-title"
+            aria-describedby="delete-modal-description"
+            onKeyDown={handleDialogKeyDown}
+          >
+            <div className={styles.deleteModalMessage}>
+              <h2 id="delete-modal-title">
+                {deleteRequest.type === 'all'
+                  ? `ลบ PDF ทั้งหมด ${files.length} ไฟล์?`
+                  : 'นำไฟล์นี้ออกจากรายการ?'}
+              </h2>
+              <p id="delete-modal-description">
+                {deleteRequest.type === 'all'
+                  ? 'คุณต้องเพิ่มไฟล์เหล่านี้อีกครั้ง ไฟล์ยังอยู่ในอุปกรณ์ของคุณ จึงไม่มีข้อมูลสูญหาย'
+                  : `ไฟล์ “${deleteRequest.file.name}” จะถูกนำออกจากรายการ แต่ไฟล์ต้นฉบับยังอยู่ในอุปกรณ์ของคุณ`}
+              </p>
+            </div>
+            <div className={styles.deleteModalActions}>
+              <button
+                ref={dialogCancelButton}
+                type="button"
+                className={styles.deleteCancelButton}
+                onClick={cancelDelete}
+              >
+                ยกเลิก
+              </button>
+              <button type="button" className={styles.deleteConfirmButton} onClick={confirmDelete}>
+                {deleteRequest.type === 'all' ? 'ลบทั้งหมด' : 'นำออก'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ModeSettings({
+  mode,
+  settings,
+  onChange,
+}: {
+  mode: AppMode;
+  settings: ToolSettings;
+  onChange: (key: string, value: string | boolean) => void;
+}) {
+  if (mode === 'numbering') {
+    return (
+      <div className={styles.modeSettings}>
+        <DropdownField
+          label="ตำแหน่งเลขหน้า"
+          value={String(settings.numberPosition)}
+          onChange={(value) => onChange('numberPosition', value)}
+          options={[
+            { value: 'bottom-center', label: 'ด้านล่างกึ่งกลาง' },
+            { value: 'bottom-left', label: 'ด้านล่างซ้าย' },
+            { value: 'bottom-right', label: 'ด้านล่างขวา' },
+            { value: 'top-center', label: 'ด้านบนกึ่งกลาง' },
+            { value: 'top-left', label: 'ด้านบนซ้าย' },
+            { value: 'top-right', label: 'ด้านบนขวา' },
+          ]}
+        />
+        <DropdownField
+          label="รูปแบบ"
+          value={String(settings.numberFormat)}
+          onChange={(value) => onChange('numberFormat', value)}
+          options={[
+            { value: 'arabic', label: '1, 2, 3…' },
+            { value: 'thai', label: '๑, ๒, ๓…' },
+            { value: 'roman_lower', label: 'i, ii, iii…' },
+            { value: 'roman_upper', label: 'I, II, III…' },
+            { value: 'letter', label: 'A, B, C…' },
+          ]}
+        />
+        <label className={styles.settingField}>ช่วงหน้า<input type="text" placeholder="เว้นว่างเพื่อใช้ทุกหน้า เช่น 1-5, 8" value={String(settings.numberRange)} onChange={(event) => onChange('numberRange', event.target.value)} /></label>
+        <label className={styles.settingField}>เริ่มนับจาก<input type="number" min="1" value={String(settings.numberStart)} onChange={(event) => onChange('numberStart', event.target.value)} /></label>
+        <DropdownField
+          label="แบบอักษร"
+          value={String(settings.numberFont)}
+          onChange={(value) => onChange('numberFont', value)}
+          options={[
+            { value: 'sarabun', label: 'Sarabun' },
+            { value: 'prompt', label: 'Prompt' },
+            { value: 'kanit', label: 'Kanit' },
+          ]}
+        />
+        <label className={styles.settingField}>ขนาดตัวอักษร<input type="number" min="6" max="72" value={String(settings.numberFontSize)} onChange={(event) => onChange('numberFontSize', event.target.value)} /></label>
+        <label className={styles.settingField}>สีเลขหน้า<input type="color" value={String(settings.numberColor)} onChange={(event) => onChange('numberColor', event.target.value)} /></label>
+        <label className={styles.settingField}>หัวกระดาษ<input type="text" placeholder="เช่น เอกสารประกอบการเรียน" value={String(settings.headerText)} onChange={(event) => onChange('headerText', event.target.value)} /></label>
+        <label className={styles.settingField}>ท้ายกระดาษ<input type="text" placeholder="ใส่ {page} เพื่อแสดงเลขหน้า" value={String(settings.footerText)} onChange={(event) => onChange('footerText', event.target.value)} /></label>
+        <label className={styles.settingsToggle}>
+          <input type="checkbox" checked={settings.skipFirstPage === true} onChange={(event) => onChange('skipFirstPage', event.target.checked)} />
+          <span className={styles.toggleTrack} aria-hidden="true"><span /></span>
+          <span className={styles.settingsOptionCopy}><strong>ข้ามหน้าแรก</strong></span>
+        </label>
+      </div>
+    );
+  }
+
+  if (mode === 'split') {
+    return (
+      <div className={styles.modeSettings}>
+        <DropdownField
+          label="วิธีแยกไฟล์"
+          value={String(settings.splitMethod)}
+          onChange={(value) => onChange('splitMethod', value)}
+          options={[
+            { value: 'range', label: 'แยกตามช่วงหน้า' },
+            { value: 'all', label: 'แยกทุกหน้า' },
+            { value: 'select', label: 'เลือกหน้าเอง' },
+          ]}
+        />
+        {settings.splitMethod !== 'all' && (
+          <label className={styles.settingField}>ช่วงหน้า<input type="text" placeholder="เช่น 1-3, 4-8" value={String(settings.splitRange)} onChange={(event) => onChange('splitRange', event.target.value)} /></label>
+        )}
+        {settings.splitMethod === 'select' && (
+          <label className={styles.settingsToggle}>
+            <input type="checkbox" checked={settings.splitSeparateFiles === true} onChange={(event) => onChange('splitSeparateFiles', event.target.checked)} />
+            <span className={styles.toggleTrack} aria-hidden="true"><span /></span>
+            <span className={styles.settingsOptionCopy}><strong>แยกเป็นไฟล์ต่อหน้า</strong></span>
+          </label>
+        )}
+        <DropdownField
+          label="หมุนหน้าที่แยก"
+          value={String(settings.splitRotation)}
+          onChange={(value) => onChange('splitRotation', value)}
+          options={[
+            { value: '0', label: 'ไม่หมุน' },
+            { value: '90', label: 'หมุนขวา 90°' },
+            { value: '180', label: 'หมุน 180°' },
+            { value: '270', label: 'หมุนซ้าย 90°' },
+          ]}
+        />
+      </div>
+    );
+  }
+
+  if (mode === 'compress') {
+    return (
+      <div className={styles.modeSettings}>
+        <DropdownField
+          label="ระดับการบีบอัด"
+          value={String(settings.compressionLevel)}
+          onChange={(value) => onChange('compressionLevel', value)}
+          options={[
+            { value: 'medium', label: 'สมดุล · แนะนำ' },
+            { value: 'quality', label: 'คุณภาพสูง' },
+            { value: 'small', label: 'ไฟล์เล็กที่สุด' },
+          ]}
+        />
+        <p className={styles.settingsHelp}>เลือกสมดุลระหว่างขนาดไฟล์และความคมชัด</p>
+      </div>
+    );
+  }
+
+  if (mode === 'watermark') {
+    return (
+      <div className={styles.modeSettings}>
+        <label className={styles.settingField}>ข้อความลายน้ำ<input type="text" value={String(settings.watermarkText)} onChange={(event) => onChange('watermarkText', event.target.value)} /></label>
+        <label className={styles.settingField}>ความโปร่งใส<input type="range" min="10" max="100" value={String(settings.watermarkOpacity)} onChange={(event) => onChange('watermarkOpacity', event.target.value)} /></label>
+        <DropdownField
+          label="ตำแหน่ง"
+          value={String(settings.watermarkPattern)}
+          onChange={(value) => onChange('watermarkPattern', value)}
+          options={[
+            { value: 'diagonal', label: 'แนวทแยง' },
+            { value: 'center', label: 'กึ่งกลาง' },
+            { value: 'grid', label: 'ซ้ำทั่วหน้า' },
+          ]}
+        />
+        <DropdownField
+          label="หน้าที่ใส่ลายน้ำ"
+          value={String(settings.watermarkScope)}
+          onChange={(value) => onChange('watermarkScope', value)}
+          options={[
+            { value: 'all', label: 'ทุกหน้า' },
+            { value: 'odd', label: 'หน้าเลขคี่' },
+            { value: 'even', label: 'หน้าเลขคู่' },
+            { value: 'custom', label: 'กำหนดช่วงหน้า' },
+          ]}
+        />
+        {settings.watermarkScope === 'custom' && (
+          <label className={styles.settingField}>ช่วงหน้า<input type="text" placeholder="เช่น 1-5, 8" value={String(settings.watermarkPages)} onChange={(event) => onChange('watermarkPages', event.target.value)} /></label>
+        )}
+        <label className={styles.settingField}>ขนาดลายน้ำ<input type="number" min="8" max="180" value={String(settings.watermarkFontSize)} onChange={(event) => onChange('watermarkFontSize', event.target.value)} /></label>
+        <label className={styles.settingField}>สีลายน้ำ<input type="color" value={String(settings.watermarkColor)} onChange={(event) => onChange('watermarkColor', event.target.value)} /></label>
+        <DropdownField
+          label="แบบอักษรลายน้ำ"
+          value={String(settings.watermarkFont)}
+          onChange={(value) => onChange('watermarkFont', value)}
+          options={[
+            { value: 'sarabun', label: 'Sarabun' },
+            { value: 'prompt', label: 'Prompt' },
+            { value: 'kanit', label: 'Kanit' },
+          ]}
+        />
+      </div>
+    );
+  }
+
+  if (mode === 'pdf2jpg') {
+    return (
+      <div className={styles.modeSettings}>
+        <DropdownField
+          label="รูปแบบไฟล์"
+          value={String(settings.imageFormat)}
+          onChange={(value) => onChange('imageFormat', value)}
+          options={[{ value: 'jpg', label: 'JPG' }, { value: 'png', label: 'PNG' }]}
+        />
+        <DropdownField
+          label="ความละเอียด"
+          value={String(settings.imageResolution)}
+          onChange={(value) => onChange('imageResolution', value)}
+          options={[
+            { value: '150', label: 'ปกติ · 150 DPI' },
+            { value: '300', label: 'คมชัด · 300 DPI' },
+            { value: '72', label: 'ไฟล์เล็ก · 72 DPI' },
+          ]}
+        />
+        <label className={styles.settingField}>หน้าที่ต้องการแปลง<input type="text" placeholder="เว้นว่างเพื่อแปลงทุกหน้า เช่น 1-3, 5" value={String(settings.imagePages)} onChange={(event) => onChange('imagePages', event.target.value)} /></label>
+        {settings.imageFormat === 'jpg' && (
+          <label className={styles.settingField}>คุณภาพ JPG<input type="range" min="40" max="100" value={String(settings.imageQuality)} onChange={(event) => onChange('imageQuality', event.target.value)} /></label>
+        )}
+      </div>
+    );
+  }
+
+  return null;
+}
+
+type DropdownChoice = { value: string; label: string };
+
+function DropdownField({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: DropdownChoice[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const selectedOption = options.find((option) => option.value === value) ?? options[0];
+
+  useEffect(() => {
+    if (!isOpen) return;
+    menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitemradio"]')?.focus();
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setIsOpen(false);
+    };
+    const handleEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isOpen]);
+
+  const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? []);
+    const currentIndex = items.indexOf(event.currentTarget);
+    let nextIndex: number | null = null;
+
+    if (event.key === 'ArrowDown') nextIndex = (currentIndex + 1) % items.length;
+    if (event.key === 'ArrowUp') nextIndex = (currentIndex - 1 + items.length) % items.length;
+    if (event.key === 'Home') nextIndex = 0;
+    if (event.key === 'End') nextIndex = items.length - 1;
+
+    if (nextIndex !== null) {
+      event.preventDefault();
+      items[nextIndex]?.focus();
+    }
+  };
+
+  const chooseOption = (option: DropdownChoice) => {
+    onChange(option.value);
+    setIsOpen(false);
+    window.requestAnimationFrame(() => triggerRef.current?.focus());
+  };
+
+  return (
+    <div className={`${styles.settingField} ${styles.dropdownField}`} ref={rootRef}>
+      <span className={styles.settingFieldLabel} id={`${id}-label`}>{label}</span>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={styles.dropdownTrigger}
+        aria-labelledby={`${id}-label ${id}-value`}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-controls={`${id}-menu`}
+        onClick={() => setIsOpen((current) => !current)}
+        onKeyDown={(event) => {
+          if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !isOpen) {
+            event.preventDefault();
+            setIsOpen(true);
+          }
+        }}
+      >
+        <span id={`${id}-value`}>{selectedOption.label}</span>
+        <ChevronDown size={16} aria-hidden="true" className={isOpen ? styles.dropdownChevronOpen : ''} />
+      </button>
+      {isOpen && (
+        <div ref={menuRef} id={`${id}-menu`} className={styles.dropdownMenu} role="menu" aria-labelledby={`${id}-label`}>
+          {options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="menuitemradio"
+              aria-checked={option.value === value}
+              className={styles.dropdownOption}
+              onClick={() => chooseOption(option)}
+              onKeyDown={handleMenuKeyDown}
+            >
+              <span>{option.label}</span>
+              {option.value === value && <Check size={16} aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

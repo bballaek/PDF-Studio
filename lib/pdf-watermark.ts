@@ -1,4 +1,4 @@
-import { PDFDocument, rgb, degrees } from 'pdf-lib';
+import { PDFDocument, StandardFonts, degrees } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { WatermarkSettings, FontItem } from './types';
 import { getFontArrayBuffer } from './font-manager';
@@ -77,7 +77,7 @@ export async function applyWatermarkToPdf({
   }
 
   if (!embeddedFont) {
-    embeddedFont = await doc.embedFont('Helvetica-Bold' as any);
+    embeddedFont = await doc.embedFont(StandardFonts.HelveticaBold);
   }
 
   const totalPages = doc.getPageCount();
@@ -112,10 +112,6 @@ export async function applyWatermarkToPdf({
     } else if (watermark.pattern === 'grid') {
       // Repeated grid / tiled matrix
       const angle = watermark.angle ?? -30;
-      const rad = (angle * Math.PI) / 180;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
-
       const stepX = Math.max(160, textWidth * 1.4);
       const stepY = Math.max(120, fontSize * 3.5);
 
@@ -139,7 +135,6 @@ export async function applyWatermarkToPdf({
       const rad = (angle * Math.PI) / 180;
       const cos = Math.cos(rad);
       const sin = Math.sin(rad);
-
       // Rotate around the center of the text
       const cx = width / 2;
       const cy = height / 2;
