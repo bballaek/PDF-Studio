@@ -5,8 +5,8 @@ import { PDFDocument } from 'pdf-lib';
 export async function loadEditablePdf(bytes: ArrayBuffer, fileName?: string): Promise<PDFDocument> {
   const doc = await PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
   if (doc.isEncrypted) {
-    const target = fileName ? `ไฟล์ "${fileName}" ` : 'ไฟล์นี้';
-    throw new EncryptedPdfError(`${target}ถูกเข้ารหัสไว้ กรุณาปลดการป้องกันของไฟล์ก่อนแล้วลองอีกครั้ง`);
+    const target = fileName ? `“${fileName}”` : 'This file';
+    throw new EncryptedPdfError(`${target} is encrypted. Remove its protection, then try again.`);
   }
   return doc;
 }

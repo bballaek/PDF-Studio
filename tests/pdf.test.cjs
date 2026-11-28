@@ -1,9 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { PDFDocument, StandardFonts, degrees } = require('pdf-lib');
-const { root, lib, arrayBuffer, textOnScreen, encryptedPdf } = require('./helpers.cjs');
+const { lib, arrayBuffer, textOnScreen, encryptedPdf } = require('./helpers.cjs');
 
 const { mergePdfDocuments } = lib('pdf-merger');
 const { extractSelectedPages } = lib('pdf-splitter');
@@ -11,12 +9,6 @@ const { processPdfDocument } = lib('pdf-processor');
 const { applyWatermarkToPdf } = lib('pdf-watermark');
 const { PRESET_FONTS } = lib('font-manager');
 const fonts = new Map(PRESET_FONTS.map((font) => [font.id, font]));
-
-// These two bugs are fixed on branch afk/2026-11-28. Until it's merged the tests
-// run and report, without failing the suite. Merging adds these files, which
-// makes the tests enforced.
-const pending = (file) =>
-  fs.existsSync(path.join(root, 'lib', file)) ? false : 'fixed on branch afk/2026-11-28, not merged yet';
 
 async function threePages() {
   const document = await PDFDocument.create();
@@ -43,7 +35,7 @@ test('extract keeps only the chosen pages', async () => {
   assert.deepEqual(items.map((item) => item.text), ['one', 'three']);
 });
 
-test('merging an encrypted PDF never returns blank pages', { todo: pending('pdf-load.ts') }, async () => {
+test('merging an encrypted PDF never returns blank pages', async () => {
   const bytes = encryptedPdf();
   assert.deepEqual((await textOnScreen(bytes.slice())).map((item) => item.text), ['Secret text']);
   let output;
@@ -55,7 +47,7 @@ test('merging an encrypted PDF never returns blank pages', { todo: pending('pdf-
   assert.deepEqual((await textOnScreen(output)).map((item) => item.text), ['Secret text']);
 });
 
-test('page numbers stay upright at the bottom of rotated pages', { todo: pending('pdf-visual-page.ts') }, async () => {
+test('page numbers stay upright at the bottom of rotated pages', async () => {
   const output = await processPdfDocument({
     pdfBytes: await rotatedPages(),
     rules: [{ id: 'r', title: '', enabled: true, startPage: 1, endPage: 4, pageNumberingMode: 'continuous', customStartNumber: 1, numberFormat: 'arabic', headerLeft: '', headerCenter: '', headerRight: '', footerLeft: '', footerCenter: 'NUMBER{page}', footerRight: '' }],
@@ -71,7 +63,7 @@ test('page numbers stay upright at the bottom of rotated pages', { todo: pending
   }
 });
 
-test('a horizontal watermark reads the same on rotated pages', { todo: pending('pdf-visual-page.ts') }, async () => {
+test('a horizontal watermark reads the same on rotated pages', async () => {
   const output = await applyWatermarkToPdf({
     pdfBytes: await rotatedPages(),
     watermark: { text: 'WATERMARK', pattern: 'horizontal', fontSize: 48, opacity: 0.5, color: '#000000', fontId: 'sarabun', scope: 'all', customPages: '', angle: -45 },

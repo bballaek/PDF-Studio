@@ -454,7 +454,7 @@ export function FunctionPageContent({
           onProgress: setProgress,
         });
         if (result.compressedSize >= result.originalSize) {
-          throw new Error(`บีบอัดแล้วไฟล์ไม่เล็กลง (จาก ${formatBytes(result.originalSize)} เป็น ${formatBytes(result.compressedSize)}) จึงไม่ได้ดาวน์โหลด แนะนำให้ใช้ไฟล์เดิม`);
+          throw new Error(`Compressing didn’t make this file smaller (${formatBytes(result.originalSize)} to ${formatBytes(result.compressedSize)}), so nothing was downloaded. Keep using the original.`);
         }
         downloadBlob(new Blob([result.compressedBytes as BlobPart], { type: 'application/pdf' }), `${baseName}_compressed.pdf`);
       } else if (tool.mode === 'watermark') {
