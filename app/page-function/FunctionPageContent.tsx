@@ -763,8 +763,6 @@ export function FunctionPageContent({
         </section>
       )}
 
-      {error && files.length > 0 && <p className={styles.uploadError} role="alert">{error}</p>}
-
       {!files.length && (
         <section className={styles.functionDetails}>
           <p className={styles.functionIntroduction}>{tool.introduction}</p>
