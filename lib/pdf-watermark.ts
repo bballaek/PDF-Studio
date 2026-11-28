@@ -3,6 +3,7 @@ import fontkit from '@pdf-lib/fontkit';
 import { WatermarkSettings, FontItem } from './types';
 import { getFontArrayBuffer } from './font-manager';
 import { hexToRgb } from './pdf-processor';
+import { loadEditablePdf } from './pdf-load';
 
 export interface ApplyWatermarkOptions {
   pdfBytes: ArrayBuffer;
@@ -61,7 +62,7 @@ export async function applyWatermarkToPdf({
   watermark,
   fontsMap,
 }: ApplyWatermarkOptions): Promise<Uint8Array> {
-  const doc = await PDFDocument.load(pdfBytes.slice(0), { ignoreEncryption: true });
+  const doc = await loadEditablePdf(pdfBytes);
   doc.registerFontkit(fontkit);
 
   // Load font
