@@ -1,4 +1,4 @@
-import { PDFDocument, rgb, RGB, PDFFont } from 'pdf-lib';
+import { rgb, RGB, PDFFont } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { PageRangeRule, PositionSettings, GlobalStyleSettings, FontItem } from './types';
 import { getFontArrayBuffer } from './font-manager';
