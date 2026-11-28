@@ -1,8 +1,10 @@
-import { PDFDocument, rgb, RGB, PDFPage, PDFFont } from 'pdf-lib';
+import { rgb, RGB, PDFFont } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { PageRangeRule, PositionSettings, GlobalStyleSettings, FontItem } from './types';
 import { getFontArrayBuffer } from './font-manager';
 import { renderTemplateText, ReplacementContext } from './number-utils';
+import { loadEditablePdf } from './pdf-load';
+import { visualPage } from './pdf-visual-page';
 
 export function hexToRgb(hex: string): RGB {
   const cleanHex = hex.replace('#', '');
@@ -151,7 +153,7 @@ export function computeAllPagesData(
 export async function processPdfDocument(options: ProcessPdfOptions): Promise<Uint8Array> {
   const { pdfBytes, rules, positions, styles, fontsMap } = options;
 
-  const pdfDoc = await PDFDocument.load(pdfBytes.slice(0));
+  const pdfDoc = await loadEditablePdf(pdfBytes);
   pdfDoc.registerFontkit(fontkit);
 
   const embeddedFonts = new Map<string, PDFFont>();
@@ -182,7 +184,7 @@ export async function processPdfDocument(options: ProcessPdfOptions): Promise<Ui
   const dividerColorRgb = hexToRgb(positions.dividerColor || '#cbd5e1');
 
   for (let i = 0; i < totalPages; i++) {
-    const page: PDFPage = pages[i];
+    const page = visualPage(pages[i]);
     const data = pageComputedList[i];
 
     if (data.isExcluded) {

@@ -364,7 +364,8 @@ export function FunctionPageContent({
             level: 'medium',
             onProgress: setProgress,
           });
-          output = compressed.compressedBytes;
+          // Re-rendering pages can make text documents bigger; keep whichever is smaller.
+          if (compressed.compressedBytes.byteLength < output.byteLength) output = compressed.compressedBytes;
         }
         downloadBlob(new Blob([output as BlobPart], { type: 'application/pdf' }), `${baseName}_merged.pdf`);
       } else if (tool.mode === 'numbering') {
@@ -452,6 +453,9 @@ export function FunctionPageContent({
           level: levelMap[String(settings.compressionLevel)] ?? 'medium',
           onProgress: setProgress,
         });
+        if (result.compressedSize >= result.originalSize) {
+          throw new Error(`บีบอัดแล้วไฟล์ไม่เล็กลง (จาก ${formatBytes(result.originalSize)} เป็น ${formatBytes(result.compressedSize)}) จึงไม่ได้ดาวน์โหลด แนะนำให้ใช้ไฟล์เดิม`);
+        }
         downloadBlob(new Blob([result.compressedBytes as BlobPart], { type: 'application/pdf' }), `${baseName}_compressed.pdf`);
       } else if (tool.mode === 'watermark') {
         const watermark: WatermarkSettings = {
@@ -764,8 +768,6 @@ export function FunctionPageContent({
           </aside>
         </section>
       )}
-
-      {error && files.length > 0 && <p className={styles.uploadError} role="alert">{error}</p>}
 
       {!files.length && (
         <section className={styles.functionDetails}>
