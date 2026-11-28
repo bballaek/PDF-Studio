@@ -3,21 +3,21 @@ import { FontItem } from './types';
 export const PRESET_FONTS: FontItem[] = [
   {
     id: 'sarabun',
-    name: 'TH Sarabun (สารบรรณ)',
+    name: 'TH Sarabun',
     family: 'Sarabun',
     source: 'preset',
     url: '/fonts/Sarabun-Regular.ttf',
   },
   {
     id: 'prompt',
-    name: 'Prompt (พร้อมต์ - มาตรฐาน/ทางการ)',
+    name: 'Prompt (Standard / Formal)',
     family: 'Prompt',
     source: 'preset',
     url: '/fonts/Prompt-Regular.ttf',
   },
   {
     id: 'kanit',
-    name: 'Kanit (คณิต - โมเดิร์นหัวมน)',
+    name: 'Kanit (Modern rounded)',
     family: 'Kanit',
     source: 'preset',
     url: '/fonts/Kanit-Regular.ttf',

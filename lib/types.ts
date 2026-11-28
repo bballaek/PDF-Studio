@@ -83,7 +83,7 @@ export interface GlobalStyleSettings {
   excludedPages: string;  // comma separated, e.g. "1, 3"
 }
 
-export type AppMode = 'numbering' | 'merge' | 'split' | 'compress' | 'watermark' | 'pdf2jpg';
+export type AppMode = 'numbering' | 'merge' | 'split' | 'compress' | 'compressdoc' | 'watermark' | 'pdf2jpg' | 'qrcode' | 'splitimage';
 
 export type CompressionLevel = 'basic' | 'medium' | 'small';
 

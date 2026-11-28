@@ -3,7 +3,7 @@ import { MergePdfItem } from './types';
 
 export async function mergePdfDocuments(items: MergePdfItem[]): Promise<Uint8Array> {
   if (items.length === 0) {
-    throw new Error('กรุณาเลือกไฟล์ PDF อย่างน้อย 1 ไฟล์เพื่อรวม');
+    throw new Error('Choose at least 1 PDF file to merge');
   }
 
   const mergedDoc = await PDFDocument.create();
@@ -17,7 +17,7 @@ export async function mergePdfDocuments(items: MergePdfItem[]): Promise<Uint8Arr
       }
     } catch (err) {
       console.error(`Error merging file "${item.name}":`, err);
-      throw new Error(`ไม่สามารถเปิดหรือรวมไฟล์ "${item.name}" ได้ กรุณาตรวจสอบไฟล์`);
+      throw new Error(`Couldn’t open or merge "${item.name}". Please check the file.`);
     }
   }
 

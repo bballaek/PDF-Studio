@@ -58,21 +58,21 @@ export async function compressPdfDocument({
     const context = canvas.getContext('2d');
 
     if (!context) {
-      throw new Error('ไม่สามารถสร้าง Canvas Context สำหรับการบีบอัดได้');
+      throw new Error('Couldn’t create a canvas for compression');
     }
 
     await page.render({
       canvas,
       canvasContext: context,
       viewport: renderViewport,
-    } as any).promise;
+    }).promise;
 
     const jpegBlob = await new Promise<Blob | null>((resolve) => {
       canvas.toBlob((b) => resolve(b), 'image/jpeg', quality);
     });
 
     if (!jpegBlob) {
-      throw new Error(`เกิดข้อผิดพลาดในการบีบอัดหน้า ${i}`);
+      throw new Error(`Couldn’t compress page ${i}`);
     }
 
     const jpegBuffer = await jpegBlob.arrayBuffer();

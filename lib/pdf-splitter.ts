@@ -58,7 +58,7 @@ export async function extractSelectedPages(
     .sort((a, b) => a - b);
 
   if (validPages.length === 0) {
-    throw new Error('กรุณาเลือกหน้าที่ต้องการแยกอย่างน้อย 1 หน้า');
+    throw new Error('Select at least 1 page to split');
   }
 
   if (asSeparateFiles) {
@@ -123,7 +123,7 @@ export async function splitByRanges(
 
   const parts = rangesStr.split(',').map((p) => p.trim()).filter(Boolean);
   if (parts.length === 0) {
-    throw new Error('กรุณาระบุช่วงหน้าที่ต้องการแยก เช่น 1-5, 6-10');
+    throw new Error('Enter the page ranges to split, such as 1-5, 6-10');
   }
 
   let index = 1;

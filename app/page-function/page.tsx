@@ -1,7 +1,11 @@
+import Link from "next/link";
+import { Undo2 } from "lucide-react";
 import type { AppMode } from "@/lib/types";
-import { PageHeader } from "../page/PageHeader";
 import styles from "../page/page.module.css";
 import { FunctionPageContent } from "./FunctionPageContent";
+import { ImageSplitterContent } from "./ImageSplitterContent";
+import { QrCodeContent } from "./QrCodeContent";
+import { WordCompressContent } from "./WordCompressContent";
 
 const tools: {
   mode: AppMode;
@@ -12,45 +16,66 @@ const tools: {
 }[] = [
   {
     mode: "numbering",
-    title: "ใส่เลขหน้า PDF",
-    description: "เพิ่มเลขหน้า หัวกระดาษ และท้ายกระดาษให้เอกสารของคุณ",
-    introduction: "จัดรูปแบบเลขหน้าและข้อความประกอบให้เหมาะกับเอกสารแต่ละชุด",
-    benefits: ["เลือกตำแหน่งและรูปแบบเลขหน้า", "กำหนดช่วงหน้าที่ต้องการ", "ปรับหัวกระดาษและท้ายกระดาษ"],
+    title: "Add Page Numbers",
+    description: "Add page numbers, headers, and footers to your document.",
+    introduction: "Format page numbers and extra text to suit each document.",
+    benefits: ["Choose number position and format", "Set the page range", "Customize headers and footers"],
   },
   {
     mode: "merge",
-    title: "รวมไฟล์ PDF",
-    description: "รวมไฟล์ PDF เป็นเอกสารเดียว พร้อมจัดลำดับตามต้องการ",
-    introduction: "วางไฟล์ตามลำดับที่ต้องการ แล้วรวมเป็นเอกสารชุดเดียว",
-    benefits: ["รวมไฟล์ได้หลายรายการ", "จัดลำดับเอกสารก่อนรวม", "ตรวจสอบรายการไฟล์ก่อนส่งออก"],
+    title: "Merge PDF",
+    description: "Combine PDF files into one document, in the order you want.",
+    introduction: "Arrange your files in order, then merge them into one document.",
+    benefits: ["Merge multiple files", "Reorder documents before merging", "Review the file list before exporting"],
   },
   {
     mode: "split",
-    title: "แยกไฟล์ PDF",
-    description: "แยกหน้า หรือเลือกช่วงหน้าที่ต้องการออกจากเอกสาร PDF",
-    introduction: "เลือกหน้าและช่วงหน้าที่ต้องการ แล้วเตรียมแยกเป็นเอกสารใหม่",
-    benefits: ["เลือกหน้าเดี่ยวหรือช่วงหน้า", "แยกเอกสารได้หลายส่วน", "ตรวจสอบหน้าเอกสารก่อนส่งออก"],
+    title: "Split PDF",
+    description: "Split a PDF, or extract the pages and ranges you need.",
+    introduction: "Choose pages and ranges to split into new documents.",
+    benefits: ["Pick single pages or ranges", "Split into multiple parts", "Preview your file before exporting"],
   },
   {
     mode: "compress",
-    title: "บีบอัด PDF",
-    description: "ลดขนาดไฟล์ PDF เพื่อจัดเก็บและแชร์ได้สะดวกขึ้น",
-    introduction: "เตรียมเลือกคุณภาพและระดับการบีบอัดที่เหมาะกับเอกสาร",
-    benefits: ["เลือกระดับการบีบอัด", "คงเนื้อหาเอกสารให้อ่านง่าย", "ตรวจสอบขนาดไฟล์ก่อนส่งออก"],
+    title: "Compress PDF",
+    description: "Reduce PDF file size for easier storage and sharing.",
+    introduction: "Pick the compression level that suits your document.",
+    benefits: ["Choose a compression level", "Keep content easy to read", "Check the file size before exporting"],
+  },
+  {
+    mode: "compressdoc",
+    title: "Compress Word",
+    description: "Reduce the size of a Word (.docx) file by compressing its images.",
+    introduction: "Pick a compression level, then download a smaller copy of your document.",
+    benefits: ["Choose a compression level", "Keep text and formatting as they are", "Process the file on your device"],
   },
   {
     mode: "watermark",
-    title: "ใส่ลายน้ำ PDF",
-    description: "เพิ่มข้อความลายน้ำลงบนหน้าเอกสาร PDF",
-    introduction: "กำหนดข้อความ รูปแบบ และตำแหน่งของลายน้ำก่อนนำไปใช้",
-    benefits: ["ปรับข้อความและรูปแบบลายน้ำ", "เลือกหน้าที่ต้องการใส่ลายน้ำ", "ดูตำแหน่งบนตัวอย่างเอกสาร"],
+    title: "Add Watermark",
+    description: "Add a text watermark to your PDF pages.",
+    introduction: "Set the watermark text, style, and position before applying it.",
+    benefits: ["Customize watermark text and style", "Choose which pages to watermark", "See the position on a document preview"],
   },
   {
     mode: "pdf2jpg",
-    title: "แปลง PDF เป็น JPG",
-    description: "แปลงหน้าในเอกสาร PDF เป็นรูปภาพ JPG",
-    introduction: "เตรียมเลือกหน้าที่ต้องการแปลงและรูปแบบไฟล์ภาพ",
-    benefits: ["แปลงทุกหน้าหรือเลือกบางหน้า", "จัดเก็บภาพแยกตามหน้าเอกสาร", "ตรวจสอบภาพก่อนดาวน์โหลด"],
+    title: "PDF to JPG",
+    description: "Convert the pages of a PDF into JPG images.",
+    introduction: "Choose the pages to convert and the image format.",
+    benefits: ["Convert all pages or just some", "Save each page as a separate image", "Choose resolution and quality"],
+  },
+  {
+    mode: "splitimage",
+    title: "Image Splitter",
+    description: "Cut an image into printable A3–A6 sheets that join up into a large poster or board.",
+    introduction: "",
+    benefits: [],
+  },
+  {
+    mode: "qrcode",
+    title: "QR Code Generator",
+    description: "Create a free QR code for a link, Wi-Fi network or contact card. Add your logo and colors, then download it as PNG or SVG.",
+    introduction: "",
+    benefits: [],
   },
 ];
 
@@ -59,7 +84,7 @@ function isAppMode(mode: string | undefined): mode is AppMode {
 }
 
 export const metadata = {
-  title: "หน้าทำงาน | PDF Studio",
+  title: "Workspace | PDF Studio",
 };
 
 export default async function Page({
@@ -71,23 +96,44 @@ export default async function Page({
   const requestedMode = Array.isArray(params.mode) ? params.mode[0] : params.mode;
   const selectedMode = isAppMode(requestedMode) ? requestedMode : "numbering";
   const tool = tools.find(({ mode }) => mode === selectedMode)!;
+  const otherTools = tools
+    .filter(({ mode }) => mode !== selectedMode)
+    .map(({ mode, title }) => ({ mode, title }));
   return (
     <div className={`${styles.site} min-h-screen`}>
-      <PageHeader />
-
-      <main className={`${styles.page} ${styles.functionPage}`}>
-        <FunctionPageContent
-          tool={{
-            mode: tool.mode,
-            title: tool.title,
-            description: tool.description,
-            introduction: tool.introduction,
-            benefits: tool.benefits,
-          }}
-          otherTools={tools
-            .filter(({ mode }) => mode !== selectedMode)
-            .map(({ mode, title }) => ({ mode, title }))}
-        />
+      <main className={`${styles.page} ${styles.functionPage} ${selectedMode === "merge" || selectedMode === "numbering" ? styles.wideTool : ""}`}>
+        <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
+          <Link href="/page" className={styles.backLink} aria-label="Back to home" title="Back to home">
+            <Undo2 size={16} aria-hidden="true" />
+          </Link>
+        </nav>
+        {selectedMode === "splitimage" ? (
+          <ImageSplitterContent
+            tool={{ title: tool.title, description: tool.description }}
+            otherTools={otherTools}
+          />
+        ) : selectedMode === "qrcode" ? (
+          <QrCodeContent
+            tool={{ title: tool.title, description: tool.description }}
+            otherTools={otherTools}
+          />
+        ) : selectedMode === "compressdoc" ? (
+          <WordCompressContent
+            tool={{ title: tool.title, description: tool.description }}
+            otherTools={otherTools}
+          />
+        ) : (
+          <FunctionPageContent
+            tool={{
+              mode: tool.mode,
+              title: tool.title,
+              description: tool.description,
+              introduction: tool.introduction,
+              benefits: tool.benefits,
+            }}
+            otherTools={otherTools}
+          />
+        )}
       </main>
     </div>
   );

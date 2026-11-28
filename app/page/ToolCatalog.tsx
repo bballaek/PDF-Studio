@@ -1,127 +1,215 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowLeftRight,
   ArrowRight,
+  Feather,
   FileText,
+  Grid2x2,
   Files,
-  Image as ImageIcon,
+  Gift,
   Layers,
+  QrCode,
+  Search,
+  Shield,
   SlidersHorizontal,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import type { AppMode } from "@/lib/types";
+import { DocFileIcon, JpgFileIcon } from "./FileIcons";
+import { HomeUpload } from "./HomeUpload";
 import styles from "./page.module.css";
 
-type CategoryId = "all" | "pages" | "organize" | "edit" | "optimize" | "convert";
+type CategoryId = "all" | "pages" | "organize" | "edit" | "optimize" | "convert" | "create";
 
-type Tool = {
+export type Tool = {
   mode: AppMode;
   title: string;
   description: string;
-  icon: LucideIcon;
+  icon: LucideIcon | typeof JpgFileIcon;
   category: Exclude<CategoryId, "all">;
 };
 
 const tools: Tool[] = [
   {
     mode: "numbering",
-    title: "ใส่เลขหน้า",
-    description: "เพิ่มเลขหน้า หัวกระดาษ และท้ายกระดาษให้เอกสาร PDF",
+    title: "Add Page Numbers",
+    description: "Add page numbers, headers, and footers to your PDF.",
     icon: FileText,
     category: "pages",
   },
   {
     mode: "merge",
-    title: "รวมไฟล์ PDF",
-    description: "รวมเอกสาร PDF หลายไฟล์ให้เป็นไฟล์เดียว",
+    title: "Merge PDF",
+    description: "Combine multiple PDFs into a single file.",
     icon: Layers,
     category: "organize",
   },
   {
     mode: "split",
-    title: "แยกไฟล์ PDF",
-    description: "แยกหน้าหรือช่วงหน้าที่ต้องการออกจากเอกสาร",
+    title: "Split PDF",
+    description: "Extract the pages or page ranges you need.",
     icon: ArrowLeftRight,
     category: "organize",
   },
   {
+    mode: "splitimage",
+    title: "Image Splitter",
+    description: "Cut an image into printable sheets for a large poster.",
+    icon: Grid2x2,
+    category: "organize",
+  },
+  {
     mode: "compress",
-    title: "บีบอัด PDF",
-    description: "ลดขนาดไฟล์เพื่อให้จัดเก็บและแชร์ได้สะดวกขึ้น",
+    title: "Compress PDF",
+    description: "Reduce file size for easier storage and sharing.",
     icon: SlidersHorizontal,
     category: "optimize",
   },
   {
+    mode: "compressdoc",
+    title: "Compress Word",
+    description: "Shrink a .docx file by compressing its images.",
+    icon: DocFileIcon,
+    category: "optimize",
+  },
+  {
     mode: "watermark",
-    title: "ใส่ลายน้ำ",
-    description: "เพิ่มข้อความหรือลายน้ำให้เอกสารของคุณ",
+    title: "Add Watermark",
+    description: "Add text or a watermark to your document.",
     icon: Files,
     category: "edit",
   },
   {
     mode: "pdf2jpg",
-    title: "PDF เป็น JPG",
-    description: "แปลงแต่ละหน้าใน PDF เป็นรูปภาพ JPG",
-    icon: ImageIcon,
+    title: "PDF to JPG",
+    description: "Convert each PDF page into a JPG image.",
+    icon: JpgFileIcon,
     category: "convert",
+  },
+  {
+    mode: "qrcode",
+    title: "QR Code Generator",
+    description: "Make a QR code for a link, Wi-Fi or contact card.",
+    icon: QrCode,
+    category: "create",
   },
 ];
 
-const categories: {
-  id: CategoryId;
-  label: string;
-  icon: LucideIcon;
-  count: number;
-}[] = [
-  { id: "all", label: "เครื่องมือ PDF", icon: Files, count: tools.length },
-  { id: "pages", label: "จัดหน้าเอกสาร", icon: FileText, count: 1 },
-  { id: "organize", label: "รวมและแยกไฟล์", icon: Layers, count: 2 },
-  { id: "edit", label: "แก้ไข PDF", icon: SlidersHorizontal, count: 1 },
-  { id: "optimize", label: "บีบอัดไฟล์", icon: ArrowLeftRight, count: 1 },
-  { id: "convert", label: "แปลงไฟล์", icon: ImageIcon, count: 1 },
+const categories: { id: CategoryId; label: string }[] = [
+  { id: "all", label: "All tools" },
+  { id: "pages", label: "Page layout" },
+  { id: "organize", label: "Merge & split" },
+  { id: "edit", label: "Edit PDF" },
+  { id: "optimize", label: "Compress" },
+  { id: "convert", label: "Convert" },
+  { id: "create", label: "Create" },
+];
+
+const highlights = [
+  { title: "Free", description: "No sign-up and no watermarks.", icon: Gift },
+  { title: "Private", description: "Your files never leave your device.", icon: Shield },
+  { title: "Light", description: "Opens fast, with nothing to install.", icon: Feather },
 ];
 
 export function ToolCatalog() {
   const [selectedCategory, setSelectedCategory] = useState<CategoryId>("all");
-  const visibleTools =
-    selectedCategory === "all"
+  const [query, setQuery] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
+  // Every word has to match, so "compress word" narrows to one tool.
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const isSearching = words.length > 0;
+  // Search looks across every category.
+  const visibleTools = isSearching
+    ? tools.filter((tool) => {
+        const text = `${tool.title} ${tool.description}`.toLowerCase();
+        return words.every((word) => text.includes(word));
+      })
+    : selectedCategory === "all"
       ? tools
       : tools.filter((tool) => tool.category === selectedCategory);
 
+  const clearSearch = () => {
+    setQuery("");
+    searchInput.current?.focus();
+  };
+
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page} ${styles.homePage}`}>
+      <div className={styles.homeContent}>
+      <header className={styles.homeHeading}>
+        <h1 className={styles.title}>File Tools</h1>
+        <p className={styles.description}>
+          Manage your PDF documents easily, all in one place.
+        </p>
+      </header>
+
+      <search className={styles.toolSearch}>
+        <Search size={20} aria-hidden="true" />
+        <input
+          ref={searchInput}
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setQuery("");
+          }}
+          placeholder="Search tools"
+          aria-label="Search tools"
+          autoComplete="off"
+        />
+        {query && (
+          <button type="button" onClick={clearSearch} aria-label="Clear search">
+            <X size={16} aria-hidden="true" />
+          </button>
+        )}
+      </search>
+      <p className={styles.srOnly} role="status">
+        {isSearching ? `${visibleTools.length} ${visibleTools.length === 1 ? "tool" : "tools"} found` : ""}
+      </p>
+
+      {/* Hidden rather than removed, so a chosen file survives a search. */}
+      <div hidden={isSearching}>
+        <HomeUpload tools={tools.filter((tool) => tool.category !== "create")} />
+
+        <ul className={styles.highlights}>
+          {highlights.map(({ title, description, icon: Icon }) => (
+            <li key={title}>
+              <Icon size={24} strokeWidth={1.6} aria-hidden="true" />
+              <h2>{title}</h2>
+              <p>{description}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+
       <div className={styles.layout}>
-        <aside className={styles.sidebar}>
-          <div className={styles.menuFrame}>
-            <nav className={styles.categoryMenu} aria-label="หมวดหมู่เครื่องมือ">
-              {categories.map(({ id, label, icon: Icon, count }) => (
-                <button
-                  type="button"
-                  key={id}
-                  aria-pressed={selectedCategory === id}
-                  onClick={() => setSelectedCategory(id)}
-                  className={`${styles.categoryButton} ${selectedCategory === id ? styles.categorySelected : ""}`}
-                >
-                  <Icon size={20} strokeWidth={1.9} aria-hidden="true" />
-                  <span className={styles.categoryLabel}>{label}</span>
-                  <span className={styles.categoryCount}>{count}</span>
-                </button>
-              ))}
-            </nav>
-          </div>
-        </aside>
+        <nav className={styles.categoryMenu} aria-label="Tool categories" hidden={isSearching}>
+          {categories.map(({ id, label }) => (
+            <button
+              type="button"
+              key={id}
+              aria-pressed={selectedCategory === id}
+              onClick={() => setSelectedCategory(id)}
+              className={`${styles.categoryButton} ${selectedCategory === id ? styles.categorySelected : ""}`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
 
         <section className={styles.content}>
-          <header className={styles.pageHeading}>
-            <h1 className={styles.title}>เครื่องมือ PDF</h1>
-            <p className={styles.description}>
-              จัดการเอกสาร PDF ของคุณได้ง่าย ๆ ในที่เดียว
-            </p>
-          </header>
-
+          {isSearching && visibleTools.length === 0 && (
+            <div className={styles.searchEmpty}>
+              <p>No tools match “{query.trim()}”.</p>
+              <button type="button" className={styles.homeChangeButton} onClick={clearSearch}>
+                Clear search
+              </button>
+            </div>
+          )}
           <div className={styles.toolGrid}>
             {visibleTools.map(({ mode, title, description, icon: Icon }) => (
               <Link
@@ -129,25 +217,23 @@ export function ToolCatalog() {
                 href={{ pathname: "/page-function", query: { mode } }}
                 key={mode}
               >
-                <div className={styles.cardSurface}>
+                <span className={styles.cardTop}>
                   <span className={styles.iconBox} aria-hidden="true">
                     <Icon size={26} strokeWidth={1.8} />
                   </span>
-                  <h2 className={styles.toolTitle}>{title}</h2>
-                  <p className={styles.toolDescription}>{description}</p>
-                </div>
-                <span className={styles.cardFooter}>
-                  <span>เปิดเครื่องมือ</span>
                   <ArrowRight
                     className={styles.cardArrow}
-                    size={22}
+                    size={20}
                     aria-hidden="true"
                   />
                 </span>
+                <h2 className={styles.toolTitle}>{title}</h2>
+                <p className={styles.toolDescription}>{description}</p>
               </Link>
             ))}
           </div>
         </section>
+      </div>
       </div>
     </main>
   );
