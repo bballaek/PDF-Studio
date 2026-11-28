@@ -65,7 +65,7 @@ export async function compressPdfDocument({
       canvas,
       canvasContext: context,
       viewport: renderViewport,
-    } as any).promise;
+    }).promise;
 
     const jpegBlob = await new Promise<Blob | null>((resolve) => {
       canvas.toBlob((b) => resolve(b), 'image/jpeg', quality);
