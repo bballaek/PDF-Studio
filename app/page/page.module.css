@@ -368,14 +368,6 @@
   text-decoration: none;
 }
 
-.cardTop .iconBox {
-  transition: transform var(--duration-normal) var(--ease-standard);
-}
-
-.toolCard:hover .iconBox {
-  transform: translateY(-3px);
-}
-
 .toolCard:focus-visible {
   outline: 3px solid var(--color-ring);
   outline-offset: 3px;
@@ -568,7 +560,7 @@
 
 .functionPage {
   padding-block: clamp(var(--spacing-4), 2vw, var(--spacing-6));
-  padding-block-start: var(--spacing-4);
+  padding-block-start: var(--spacing-16);
   padding-inline: 24px;
 }
 
@@ -657,7 +649,7 @@
   padding-inline: 1.25rem;
   border: 0;
   border-radius: 9999px;
-  background: linear-gradient(180deg, oklch(0.633 0.145 151.382) 0%, oklch(0.596 0.151 149.915) 45%, oklch(0.587 0.15 150.078) 100%);
+  background: linear-gradient(180deg, oklch(0.746 0.16 232.661) 0%, oklch(0.685 0.169 237.323) 100%);
   color: oklch(1 0 0);
   font: inherit;
   font-size: 1rem;
@@ -665,7 +657,7 @@
   box-shadow:
     inset 0 0 1px 1px oklch(1 0 0 / 6%),
     0 1.5px 2px 0 oklch(0 0 0 / 10%),
-    0 0 0 1px oklch(0.453 0.104 151.376);
+    0 0 0 1px oklch(0.685 0.169 237.323);
   opacity: 1;
   cursor: pointer;
   transition: transform 150ms ease-out, background 150ms ease-out, box-shadow 150ms ease-out, filter 150ms ease-out;
@@ -804,7 +796,7 @@
 @media (max-width: 700px) {
   .functionPage {
     padding-block: var(--spacing-4);
-    padding-block-start: var(--spacing-6);
+    padding-block-start: var(--spacing-8);
   }
 
   .functionHeading {
@@ -1480,7 +1472,7 @@
   padding-inline: var(--spacing-4);
   border: 0;
   border-radius: var(--radius-full);
-  background: linear-gradient(180deg, oklch(0.633 0.145 151.382) 0%, oklch(0.596 0.151 149.915) 45%, oklch(0.587 0.15 150.078) 100%);
+  background: linear-gradient(180deg, oklch(0.746 0.16 232.661) 0%, oklch(0.685 0.169 237.323) 100%);
   color: oklch(1 0 0);
   font: inherit;
   font-weight: 500;
@@ -1490,7 +1482,7 @@
   box-shadow:
     inset 0 0 1px 1px oklch(1 0 0 / 6%),
     0 1.5px 2px 0 oklch(0 0 0 / 10%),
-    0 0 0 1px oklch(0.453 0.104 151.376);
+    0 0 0 1px oklch(0.685 0.169 237.323);
   transition: transform 150ms ease-out, filter 150ms ease-out;
 }
 
@@ -1697,13 +1689,31 @@
   flex: 0 0 auto;
 }
 
-.homeUpload .dropZone .dropIcon {
-  width: auto;
-  height: auto;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+.iconStack {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary);
+}
+
+/* The side icons tuck under the middle one and fade back, with no tile behind. */
+.iconStack > svg:not(:nth-child(2)) {
+  color: color-mix(in oklab, var(--color-primary) 45%, var(--color-surface));
+}
+
+.iconStack > svg:first-child {
+  margin-inline-end: -0.5rem;
+  transform: translateY(0.375rem) rotate(-14deg);
+}
+
+.iconStack > svg:nth-child(2) {
+  position: relative;
+  z-index: 1;
+}
+
+.iconStack > svg:last-child {
+  margin-inline-start: -0.5rem;
+  transform: translateY(0.375rem) rotate(14deg);
 }
 
 .backLink {
@@ -2022,13 +2032,9 @@
 }
 
 @media (max-width: 560px) {
-  .highlights {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--spacing-6);
-  }
-
-  .highlights li + li {
-    border-inline-start: 0;
+  /* Still three columns on phones, with less side padding in each. */
+  .highlights li {
+    padding-inline: var(--spacing-2);
   }
 }
 
@@ -2047,5 +2053,232 @@
   .wideTool .uploadedFilesPanel,
   .wideTool .settingsPanel {
     min-height: 30rem;
+  }
+}
+
+/* Settings grouped by space and a heading: no boxes or divider lines. */
+.groupedSettings {
+  gap: var(--spacing-6);
+}
+
+.settingsGroup {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.settingsGroup legend {
+  margin-block-end: var(--spacing-3);
+  padding: 0;
+  color: var(--color-text);
+  font-size: var(--type-body-size);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Two short fields share a row, and wrap when there isn't room for both. */
+.settingsPair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+  align-items: end;
+  gap: var(--spacing-3);
+}
+
+.settingsPair > * {
+  min-width: 0;
+}
+
+/* One colour control for every tool that picks a colour. */
+.colorControl {
+  display: flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding-inline: var(--spacing-2) 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.settingField .colorControl input[type='color'] {
+  width: 1.75rem;
+  min-height: 1.75rem;
+  height: 1.75rem;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  cursor: pointer;
+}
+
+.colorControl input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.colorControl input[type='color']::-webkit-color-swatch {
+  border: 1px solid oklch(0 0 0 / 0.15);
+  border-radius: var(--radius-full);
+}
+
+.colorControl input[type='color']::-moz-color-swatch {
+  border: 1px solid oklch(0 0 0 / 0.15);
+  border-radius: var(--radius-full);
+}
+
+.colorValue {
+  direction: ltr;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dropdowns match the inputs beside them, so paired labels line up. */
+.groupedSettings .dropdownTrigger {
+  min-height: 2.5rem;
+  padding-block: 0.25rem;
+  font-size: var(--type-ui-size);
+}
+
+/* A long settings panel keeps its action in view while you scroll through it. */
+.settingsPanel > .processButton {
+  position: sticky;
+  bottom: var(--spacing-4);
+  z-index: 5;
+}
+
+/* Fields reached by keyboard scroll clear of that button. */
+.settingsPanel :is(input, button:not(.processButton)) {
+  scroll-margin-block-end: 5rem;
+}
+
+/* A half-transparent sticky button would show the fields through it. */
+.settingsPanel > .processButton:disabled {
+  opacity: 1;
+  filter: grayscale(0.35) brightness(1.35);
+}
+
+/* ---- Mobile ---- */
+
+/* iOS Safari zooms the page when a focused field's text is under 16px. */
+@media (max-width: 760px) {
+  .settingField input:not([type='range']):not([type='color']),
+  .groupedSettings .dropdownTrigger {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+
+  .colorControl {
+    min-height: 2.75rem;
+  }
+
+  /* Comfortable 44px touch targets. */
+  .secondaryAction,
+  .clearAction {
+    width: 2.75rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    min-height: 2.75rem;
+    flex-basis: 2.75rem;
+  }
+
+  .backLink {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .dragHandle,
+  .removeFileButton {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .otherTools a {
+    min-height: 2.75rem;
+  }
+
+  /* One full-width file card per row. */
+  .uploadedFileGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Full file names: there's no hover on a phone to reveal a cut-off one. */
+  .homeFileName,
+  .uploadedFileName {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  /* Buttons drop below the file name instead of squeezing it. */
+  .homeFileRow {
+    flex-wrap: wrap;
+  }
+
+  .homeFileText {
+    flex: 1 1 10rem;
+  }
+}
+
+@media (max-width: 560px) {
+  /* The lock sits in the sentence, so it can't drift away when the line wraps. */
+  .homeNote {
+    display: block;
+    text-wrap: balance;
+  }
+
+  .homeNote svg {
+    display: inline-block;
+    margin-inline-end: 0.375rem;
+    vertical-align: -0.125em;
+  }
+
+  .highlights {
+    margin-bottom: var(--spacing-8);
+  }
+
+  /* Tool cards become rows, so more tools fit on a screen. */
+  .toolGrid {
+    gap: var(--spacing-3);
+  }
+
+  .toolCard {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-content: center;
+    column-gap: var(--spacing-3);
+    padding: var(--spacing-3);
+  }
+
+  .cardTop {
+    display: contents;
+  }
+
+  .toolCard .iconBox {
+    grid-area: 1 / 1 / span 2;
+    align-self: center;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .toolCard .cardArrow {
+    grid-area: 1 / 3 / span 2;
+    align-self: center;
+  }
+
+  .toolTitle {
+    grid-area: 1 / 2;
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .toolDescription {
+    grid-area: 2 / 2;
+    margin: 0;
   }
 }

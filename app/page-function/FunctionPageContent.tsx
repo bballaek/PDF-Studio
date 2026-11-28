@@ -856,53 +856,66 @@ function ModeSettings({
 }) {
   if (mode === 'numbering') {
     return (
-      <div className={styles.modeSettings}>
-        <DropdownField
-          label="Page number position"
-          value={String(settings.numberPosition)}
-          onChange={(value) => onChange('numberPosition', value)}
-          options={[
-            { value: 'bottom-center', label: 'Bottom center' },
-            { value: 'bottom-left', label: 'Bottom left' },
-            { value: 'bottom-right', label: 'Bottom right' },
-            { value: 'top-center', label: 'Top center' },
-            { value: 'top-left', label: 'Top left' },
-            { value: 'top-right', label: 'Top right' },
-          ]}
-        />
-        <DropdownField
-          label="Format"
-          value={String(settings.numberFormat)}
-          onChange={(value) => onChange('numberFormat', value)}
-          options={[
-            { value: 'arabic', label: '1, 2, 3…' },
-            { value: 'thai', label: '๑, ๒, ๓…' },
-            { value: 'roman_lower', label: 'i, ii, iii…' },
-            { value: 'roman_upper', label: 'I, II, III…' },
-            { value: 'letter', label: 'A, B, C…' },
-          ]}
-        />
-        <label className={styles.settingField}>Page range<input type="text" placeholder="Blank for all, or 1-5, 8" value={String(settings.numberRange)} onChange={(event) => onChange('numberRange', event.target.value)} /></label>
-        <label className={styles.settingField}>Start at<input type="number" min="1" value={String(settings.numberStart)} onChange={(event) => onChange('numberStart', event.target.value)} /></label>
-        <DropdownField
-          label="Font"
-          value={String(settings.numberFont)}
-          onChange={(value) => onChange('numberFont', value)}
-          options={[
-            { value: 'sarabun', label: 'Sarabun' },
-            { value: 'prompt', label: 'Prompt' },
-            { value: 'kanit', label: 'Kanit' },
-          ]}
-        />
-        <label className={styles.settingField}>Font size<input type="number" min="6" max="72" value={String(settings.numberFontSize)} onChange={(event) => onChange('numberFontSize', event.target.value)} /></label>
-        <label className={styles.settingField}>Number color<input type="color" value={String(settings.numberColor)} onChange={(event) => onChange('numberColor', event.target.value)} /></label>
-        <label className={styles.settingField}>Header<input type="text" placeholder="e.g. Course materials" value={String(settings.headerText)} onChange={(event) => onChange('headerText', event.target.value)} /></label>
-        <label className={styles.settingField}>Footer<input type="text" placeholder="Use {page} for page number" value={String(settings.footerText)} onChange={(event) => onChange('footerText', event.target.value)} /></label>
-        <label className={styles.settingsToggle}>
-          <input type="checkbox" checked={settings.skipFirstPage === true} onChange={(event) => onChange('skipFirstPage', event.target.checked)} />
-          <span className={styles.toggleTrack} aria-hidden="true"><span /></span>
-          <span className={styles.settingsOptionCopy}><strong>Skip first page</strong></span>
-        </label>
+      <div className={`${styles.modeSettings} ${styles.groupedSettings}`}>
+        <fieldset className={styles.settingsGroup}>
+          <legend>Page numbers</legend>
+          <DropdownField
+            label="Page number position"
+            value={String(settings.numberPosition)}
+            onChange={(value) => onChange('numberPosition', value)}
+            options={[
+              { value: 'bottom-center', label: 'Bottom center' },
+              { value: 'bottom-left', label: 'Bottom left' },
+              { value: 'bottom-right', label: 'Bottom right' },
+              { value: 'top-center', label: 'Top center' },
+              { value: 'top-left', label: 'Top left' },
+              { value: 'top-right', label: 'Top right' },
+            ]}
+          />
+          <div className={styles.settingsPair}>
+            <DropdownField
+              label="Format"
+              value={String(settings.numberFormat)}
+              onChange={(value) => onChange('numberFormat', value)}
+              options={[
+                { value: 'arabic', label: '1, 2, 3…' },
+                { value: 'thai', label: '๑, ๒, ๓…' },
+                { value: 'roman_lower', label: 'i, ii, iii…' },
+                { value: 'roman_upper', label: 'I, II, III…' },
+                { value: 'letter', label: 'A, B, C…' },
+              ]}
+            />
+            <label className={styles.settingField}>Start at<input type="number" min="1" value={String(settings.numberStart)} onChange={(event) => onChange('numberStart', event.target.value)} /></label>
+          </div>
+          <label className={styles.settingField}>Page range<input type="text" placeholder="Blank for all, or 1-5, 8" value={String(settings.numberRange)} onChange={(event) => onChange('numberRange', event.target.value)} /></label>
+          <label className={styles.settingsToggle}>
+            <input type="checkbox" checked={settings.skipFirstPage === true} onChange={(event) => onChange('skipFirstPage', event.target.checked)} />
+            <span className={styles.toggleTrack} aria-hidden="true"><span /></span>
+            <span className={styles.settingsOptionCopy}><strong>Skip first page</strong></span>
+          </label>
+        </fieldset>
+        <fieldset className={styles.settingsGroup}>
+          <legend>Text style</legend>
+          <div className={styles.settingsPair}>
+            <DropdownField
+              label="Font"
+              value={String(settings.numberFont)}
+              onChange={(value) => onChange('numberFont', value)}
+              options={[
+                { value: 'sarabun', label: 'Sarabun' },
+                { value: 'prompt', label: 'Prompt' },
+                { value: 'kanit', label: 'Kanit' },
+              ]}
+            />
+            <label className={styles.settingField}>Size<input type="number" min="6" max="72" value={String(settings.numberFontSize)} onChange={(event) => onChange('numberFontSize', event.target.value)} /></label>
+          </div>
+          <ColorField label="Text color" value={String(settings.numberColor)} onChange={(value) => onChange('numberColor', value)} />
+        </fieldset>
+        <fieldset className={styles.settingsGroup}>
+          <legend>Header and footer</legend>
+          <label className={styles.settingField}>Header<input type="text" placeholder="e.g. Course materials" value={String(settings.headerText)} onChange={(event) => onChange('headerText', event.target.value)} /></label>
+          <label className={styles.settingField}>Footer<input type="text" placeholder="Use {page} for page number" value={String(settings.footerText)} onChange={(event) => onChange('footerText', event.target.value)} /></label>
+        </fieldset>
       </div>
     );
   }
@@ -993,7 +1006,7 @@ function ModeSettings({
           <label className={styles.settingField}>Page range<input type="text" placeholder="e.g. 1-5, 8" value={String(settings.watermarkPages)} onChange={(event) => onChange('watermarkPages', event.target.value)} /></label>
         )}
         <label className={styles.settingField}>Watermark size<input type="number" min="8" max="180" value={String(settings.watermarkFontSize)} onChange={(event) => onChange('watermarkFontSize', event.target.value)} /></label>
-        <label className={styles.settingField}>Watermark color<input type="color" value={String(settings.watermarkColor)} onChange={(event) => onChange('watermarkColor', event.target.value)} /></label>
+        <ColorField label="Watermark color" value={String(settings.watermarkColor)} onChange={(value) => onChange('watermarkColor', value)} />
         <DropdownField
           label="Watermark font"
           value={String(settings.watermarkFont)}
@@ -1036,6 +1049,26 @@ function ModeSettings({
   }
 
   return null;
+}
+
+export function ColorField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className={styles.settingField}>
+      {label}
+      <span className={styles.colorControl}>
+        <input type="color" value={value} onChange={(event) => onChange(event.target.value)} />
+        <span className={styles.colorValue} aria-hidden="true">{value.toUpperCase()}</span>
+      </span>
+    </label>
+  );
 }
 
 type DropdownChoice = { value: string; label: string };

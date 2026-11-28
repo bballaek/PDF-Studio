@@ -106,8 +106,11 @@ export function HomeUpload({ tools }: { tools: Tool[] }) {
 
       {!hasFiles ? (
         <div className={styles.dropZone}>
-          <span className={styles.dropIcon} aria-hidden="true">
-            <PdfFileIcon size={26} />
+          {/* The kinds of file the drop zone takes, fanned with PDF in front. */}
+          <span className={styles.iconStack} aria-hidden="true">
+            <DocFileIcon size={34} />
+            <PdfFileIcon size={46} />
+            <JpgFileIcon size={34} />
           </span>
           <h2 className={styles.homeDropTitle}>Drop a file, then choose what to do</h2>
           <p className={styles.dropHint}>

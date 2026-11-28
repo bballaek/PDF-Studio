@@ -19,7 +19,7 @@ import {
   type WifiDetails,
 } from '@/lib/qr-code';
 import { DeleteIcon } from '../page/FileIcons';
-import { downloadBlob, DropdownField } from './FunctionPageContent';
+import { ColorField, downloadBlob, DropdownField } from './FunctionPageContent';
 import styles from '../page/page.module.css';
 
 type QrType = 'link' | 'wifi' | 'contact';
@@ -186,8 +186,8 @@ export function QrCodeContent({
 
               <h2 className={styles.qrSectionTitle}>Colors, style and logo</h2>
               <div className={styles.qrPair}>
-                <label className={styles.settingField}>Code color<input type="color" value={foreground} onChange={(event) => setForeground(event.target.value)} /></label>
-                <label className={styles.settingField}>Background color<input type="color" value={background} onChange={(event) => setBackground(event.target.value)} /></label>
+                <ColorField label="Code color" value={foreground} onChange={setForeground} />
+                <ColorField label="Background color" value={background} onChange={setBackground} />
                 <DropdownField
                   label="Style"
                   value={style}

@@ -30,7 +30,7 @@ test('both primary buttons use the same colours', () => {
 
 test(
   'white text on the primary button meets 4.5:1',
-  { todo: 'the green matches a reference the owner chose; darkening it is their call' },
+  { todo: 'the blue matches a reference the owner chose; darkening it is their call' },
   () => {
     for (const stop of gradientStops('.chooseFilesButton')) {
       const ratio = contrastWithWhite(stop);
