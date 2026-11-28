@@ -4,6 +4,7 @@ import { WatermarkSettings, FontItem } from './types';
 import { getFontArrayBuffer } from './font-manager';
 import { hexToRgb } from './pdf-processor';
 import { loadEditablePdf } from './pdf-load';
+import { visualPage } from './pdf-visual-page';
 
 export interface ApplyWatermarkOptions {
   pdfBytes: ArrayBuffer;
@@ -95,7 +96,7 @@ export async function applyWatermarkToPdf({
     const pageNumber = i + 1;
     if (!pagesToWatermark.has(pageNumber)) continue;
 
-    const page = doc.getPage(i);
+    const page = visualPage(doc.getPage(i));
     const { width, height } = page.getSize();
 
     if (watermark.pattern === 'horizontal') {
