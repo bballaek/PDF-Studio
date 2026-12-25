@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { ArrowDown, ArrowDownLeft, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUp, ArrowUpLeft, ArrowUpRight, Check, ChevronDown, Dot } from 'lucide-react';
+import { ColorPicker } from './ColorPicker';
 import styles from '../page/page.module.css';
 
+// A row with the colour's code and a dot of it; pressing it opens the picker.
 export function ColorField({
   label,
   value,
@@ -13,18 +15,102 @@ export function ColorField({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const id = useId();
+  const anchor = `--anchor-${id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+
   return (
-    <label className={styles.settingField}>
-      {label}
-      <span className={styles.colorControl}>
-        <input type="color" value={value} onChange={(event) => onChange(event.target.value)} />
-        <span className={styles.colorValue} aria-hidden="true">{value.toUpperCase()}</span>
-      </span>
-    </label>
+    <>
+      <button type="button" className={styles.colorCell} popoverTarget={id} aria-haspopup="dialog" style={{ anchorName: anchor } as CSSProperties}>
+        <span>{label}</span>
+        <span className={styles.colorValue}>{value.toUpperCase()}</span>
+        <span className={styles.colorDot} style={{ background: value }} aria-hidden="true" />
+      </button>
+      <div
+        id={id}
+        popover="auto"
+        role="dialog"
+        aria-label={`Choose colour: ${label}`}
+        className={styles.colorPopover}
+        style={{ positionAnchor: anchor, positionArea: 'bottom span-left', positionTryFallbacks: 'flip-block, flip-inline' } as CSSProperties}
+      >
+        <ColorPicker value={value} onChange={onChange} />
+      </div>
+    </>
+  );
+}
+
+// In reading order, three to a row.
+const PLACES = [
+  ['top-left', ArrowUpLeft], ['top-center', ArrowUp], ['top-right', ArrowUpRight],
+  ['middle-left', ArrowLeft], ['middle-center', Dot], ['middle-right', ArrowRight],
+  ['bottom-left', ArrowDownLeft], ['bottom-center', ArrowDown], ['bottom-right', ArrowDownRight],
+] as const;
+
+// Where on the page something goes: one cell for each of nine places.
+export function PositionField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const id = useId();
+
+  return (
+    <div className={styles.settingField}>
+      <span id={id}>{label}</span>
+      <div className={styles.positionGrid} role="radiogroup" aria-labelledby={id}>
+        {PLACES.map(([place, Icon]) => {
+          const name = place.replace('-', ' ').replace(/^./, (first) => first.toUpperCase());
+          return (
+            <label key={place} title={name}>
+              <input type="radio" name={id} aria-label={name} checked={place === value} onChange={() => onChange(place)} />
+              <Icon size={18} aria-hidden="true" />
+            </label>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
 type DropdownChoice = { value: string; label: string };
+
+export function SegmentedField({
+  label,
+  options,
+  value,
+  onChange,
+  columns = options.length,
+  hideLabel = false,
+}: {
+  label: string;
+  options: DropdownChoice[];
+  value: string;
+  onChange: (value: string) => void;
+  /** Fewer columns than options wraps them into a grid. */
+  columns?: number;
+  hideLabel?: boolean;
+}) {
+  const id = useId();
+  // -1 when the value is none of the options, such as a size typed by hand.
+  const index = options.findIndex((option) => option.value === value);
+  const position = {
+    '--columns': columns,
+    '--rows': Math.ceil(options.length / columns),
+    '--column': index % columns,
+    '--row': Math.floor(index / columns),
+  } as CSSProperties;
+
+  return (
+    <div className={styles.settingField}>
+      <span id={id} className={hideLabel ? styles.srOnly : undefined}>{label}</span>
+      <div className={styles.segmented} role="radiogroup" aria-labelledby={id} style={position}>
+        {index >= 0 && <span className={styles.segmentedPill} aria-hidden="true" />}
+        {options.map((option) => (
+          <label key={option.value}>
+            <input type="radio" name={id} checked={option.value === value} onChange={() => onChange(option.value)} />
+            <span>{option.label}</span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function DropdownField({
   label,

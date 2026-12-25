@@ -13,265 +13,6 @@
 }
 
 .page {
-  color-scheme: light;
-
-  /* Font Families */
-  --font-thai: var(--font-anuphan), "Allo", sans-serif;
-  --font-english: "Allo", var(--font-anuphan), sans-serif;
-  --font-sans: "Allo", var(--font-anuphan), sans-serif;
-
-  /* Caption */
-  --type-caption-size: 0.75rem;
-  --type-caption-line-height: 1.6;
-  --type-caption-weight: 500;
-  --type-caption-tracking: 0;
-
-  /* UI */
-  --type-ui-size: 0.875rem;
-  --type-ui-line-height: 1.6;
-  --type-ui-weight: 400;
-  --type-ui-tracking: 0;
-
-  /* Body */
-  --type-body-size: 1rem;
-  --type-body-line-height: 1.75;
-  --type-body-weight: 400;
-  --type-body-tracking: 0;
-
-  /* Body Large */
-  --type-body-large-size: 1.125rem;
-  --type-body-large-line-height: 1.75;
-  --type-body-large-weight: 400;
-  --type-body-large-tracking: 0;
-
-  /* Heading 6 */
-  --type-heading-6-size: 1.125rem;
-  --type-heading-6-line-height: 1.5;
-  --type-heading-6-weight: 500;
-  --type-heading-6-tracking: 0;
-
-  /* Heading 5 */
-  --type-heading-5-size: clamp(1.125rem, 1.9vw, 1.25rem);
-  --type-heading-5-line-height: 1.5;
-  --type-heading-5-weight: 500;
-  --type-heading-5-tracking: 0;
-
-  /* Heading 4 */
-  --type-heading-4-size: clamp(1.25rem, 2.3vw, 1.5rem);
-  --type-heading-4-line-height: 1.45;
-  --type-heading-4-weight: 550;
-  --type-heading-4-tracking: 0;
-
-  /* Heading 3 */
-  --type-heading-3-size: clamp(1.5rem, 2.8vw, 1.875rem);
-  --type-heading-3-line-height: 1.4;
-  --type-heading-3-weight: 550;
-  --type-heading-3-tracking: 0;
-
-  /* Heading 2 */
-  --type-heading-2-size: clamp(1.75rem, 3.4vw, 2.25rem);
-  --type-heading-2-line-height: 1.35;
-  --type-heading-2-weight: 600;
-  --type-heading-2-tracking: 0;
-
-  /* Heading 1 */
-  --type-heading-1-size: clamp(2rem, 4.5vw, 3rem);
-  --type-heading-1-line-height: 1.3;
-  --type-heading-1-weight: 600;
-  --type-heading-1-tracking: 0;
-
-  /* Reading */
-  --type-body-measure: 68ch;
-
-  /* Colors — Light */
-  --color-canvas: oklch(1 0 0);
-  --color-surface: oklch(1 0 0);
-  --color-surface-muted: oklch(0.991 0 0);
-  --color-text: oklch(0.244 0 0);
-  --color-text-muted: oklch(0.542 0 0);
-  --color-text-paragraph: oklch(0.379 0 0);
-  --color-border: oklch(0.931 0 0);
-  --color-border-strong: oklch(0.643 0 0);
-  --color-accent: oklch(0.677 0.167 243.906);
-  --color-primary: oklch(0.677 0.167 243.906);
-  --color-primary-foreground: oklch(1 0 0);
-  --color-secondary: oklch(0.973 0 0);
-  --color-secondary-foreground: oklch(0.244 0 0);
-  --color-input: oklch(0.931 0 0);
-  --color-ring: oklch(0.677 0.167 243.906);
-  --color-card: oklch(1 0 0);
-  --color-card-foreground: oklch(0.244 0 0);
-  --color-popover: oklch(1 0 0);
-  --color-popover-foreground: oklch(0.244 0 0);
-  --color-danger: oklch(0.578 0.236 27.621);
-  --color-success: oklch(0.627 0.17 149.214);
-  --color-warning: oklch(0.666 0.157 58.318);
-  --color-selection-background: oklch(0.926 0.042 233.979);
-  --color-selection-text: oklch(0.244 0 0);
-
-  /* shadcn tokens consumed by fumadocs-ui/css/shadcn.css */
-  --background: var(--color-canvas);
-  --foreground: var(--color-text);
-  --card: var(--color-card);
-  --card-foreground: var(--color-card-foreground);
-  --popover: var(--color-popover);
-  --popover-foreground: var(--color-popover-foreground);
-  --primary: var(--color-primary);
-  --primary-foreground: var(--color-primary-foreground);
-  --secondary: var(--color-secondary);
-  --secondary-foreground: var(--color-secondary-foreground);
-  --muted: var(--color-secondary);
-  --muted-foreground: var(--color-text-muted);
-  --accent: color-mix(in srgb, var(--color-primary) 10%, transparent);
-  --accent-foreground: var(--color-text);
-  --destructive: var(--color-danger);
-  --destructive-foreground: oklch(1 0 0);
-  --border: var(--color-border);
-  --input: var(--color-input);
-  --ring: var(--color-ring);
-
-  /* Gray Scale */
-  --color-gray-background: oklch(0.991 0 0);
-  --color-gray-100: oklch(0.991 0 0);
-  --color-gray-200: oklch(0.973 0 0);
-  --color-gray-300: oklch(0.955 0 0);
-  --color-gray-400: oklch(0.931 0 0);
-  --color-gray-500: oklch(0.907 0 0);
-  --color-gray-600: oklch(0.885 0 0);
-  --color-gray-700: oklch(0.851 0 0);
-  --color-gray-800: oklch(0.792 0 0);
-  --color-gray-900: oklch(0.643 0 0);
-  --color-gray-1000: oklch(0.61 0 0);
-  --color-gray-1100: oklch(0.542 0 0);
-  --color-gray-1200: oklch(0.244 0 0);
-
-  /* Scrollbar */
-  --scrollbar-width: 6px;
-  --scrollbar-radius: 9999px;
-  --scrollbar-track: transparent;
-  --scrollbar-thumb: oklch(0.715 0 0);
-  --scrollbar-thumb-hover: oklch(0.617 0 0);
-  --scrollbar-thumb-active: oklch(0.542 0 0);
-
-  /* Radius */
-  --radius-xs: 0.25rem;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-  --radius-2xl: 1.5rem;
-  --radius-full: 9999px;
-
-  /* Spacing */
-  --spacing-1: 0.25rem;
-  --spacing-2: 0.5rem;
-  --spacing-3: 0.75rem;
-  --spacing-4: 1rem;
-  --spacing-5: 1.25rem;
-  --spacing-6: 1.5rem;
-  --spacing-8: 2rem;
-  --spacing-10: 2.5rem;
-  --spacing-12: 3rem;
-  --spacing-16: 4rem;
-
-  /* Shadows */
-  --shadow-xs: 0 1px 2px oklch(0 0 0 / 0.04);
-  --shadow-sm: 0 1px 3px oklch(0 0 0 / 0.06);
-  --shadow-md: 0 4px 12px oklch(0 0 0 / 0.08);
-  --shadow-lg: 0 8px 24px oklch(0 0 0 / 0.1);
-
-  /* Motion */
-  --duration-fast: 150ms;
-  --duration-normal: 250ms;
-  --duration-slow: 400ms;
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-}
-
-:global(.dark) .page {
-  color-scheme: dark;
-
-  --color-canvas: oklch(0.15 0 0);
-  --color-surface: oklch(0.178 0 0);
-  --color-surface-muted: oklch(0.213 0 0);
-  --color-text: oklch(0.949 0 0);
-  --color-text-muted: oklch(0.773 0 0);
-  --color-text-paragraph: oklch(0.891 0 0);
-  --color-border: oklch(0.313 0 0);
-  --color-border-strong: oklch(0.583 0 0);
-  --color-accent: oklch(0.774 0.127 241.601);
-  --color-primary: oklch(0.774 0.127 241.601);
-  --color-primary-foreground: oklch(0.15 0 0);
-  --color-secondary: oklch(0.264 0 0);
-  --color-secondary-foreground: oklch(0.949 0 0);
-  --color-input: oklch(0.313 0 0);
-  --color-ring: oklch(0.774 0.127 241.601);
-  --color-card: oklch(0.178 0 0);
-  --color-card-foreground: oklch(0.949 0 0);
-  --color-popover: oklch(0.213 0 0);
-  --color-popover-foreground: oklch(0.949 0 0);
-  --color-danger: oklch(0.704 0.188 22.146);
-  --color-success: oklch(0.8 0.182 151.711);
-  --color-warning: oklch(0.837 0.164 84.429);
-  --color-selection-background: oklch(0.393 0.074 238.09);
-  --color-selection-text: oklch(0.949 0 0);
-
-  --background: var(--color-canvas);
-  --foreground: var(--color-text);
-  --card: var(--color-card);
-  --card-foreground: var(--color-card-foreground);
-  --popover: var(--color-popover);
-  --popover-foreground: var(--color-popover-foreground);
-  --primary: var(--color-primary);
-  --primary-foreground: var(--color-primary-foreground);
-  --secondary: var(--color-secondary);
-  --secondary-foreground: var(--color-secondary-foreground);
-  --muted: var(--color-secondary);
-  --muted-foreground: var(--color-text-muted);
-  --accent: color-mix(in srgb, var(--color-primary) 10%, transparent);
-  --accent-foreground: var(--color-text);
-  --destructive: var(--color-danger);
-  --destructive-foreground: oklch(0.15 0 0);
-  --border: var(--color-border);
-  --input: var(--color-input);
-  --ring: var(--color-ring);
-
-  /* Gray Scale */
-  --color-gray-background: oklch(0.173 0 0);
-  --color-gray-100: oklch(0.178 0 0);
-  --color-gray-200: oklch(0.213 0 0);
-  --color-gray-300: oklch(0.252 0 0);
-  --color-gray-400: oklch(0.264 0 0);
-  --color-gray-500: oklch(0.313 0 0);
-  --color-gray-600: oklch(0.348 0 0);
-  --color-gray-700: oklch(0.402 0 0);
-  --color-gray-800: oklch(0.489 0 0);
-  --color-gray-900: oklch(0.538 0 0);
-  --color-gray-1000: oklch(0.583 0 0);
-  --color-gray-1100: oklch(0.773 0 0);
-  --color-gray-1200: oklch(0.949 0 0);
-
-  /* Scrollbar — Dark */
-  --scrollbar-track: transparent;
-  --scrollbar-thumb: oklch(0.489 0 0);
-  --scrollbar-thumb-hover: oklch(0.583 0 0);
-  --scrollbar-thumb-active: oklch(0.683 0 0);
-
-  /* Shadows — Dark */
-  --shadow-xs: 0 1px 2px oklch(0 0 0 / 0.15);
-  --shadow-sm: 0 1px 3px oklch(0 0 0 / 0.2);
-  --shadow-md: 0 4px 12px oklch(0 0 0 / 0.25);
-  --shadow-lg: 0 8px 24px oklch(0 0 0 / 0.3);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .page {
-    --duration-fast: 0ms;
-    --duration-normal: 0ms;
-    --duration-slow: 0ms;
-  }
-}
-
-.page {
   min-height: 70vh;
   flex: 1;
   padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 2.25vw, 2rem);
@@ -423,83 +164,63 @@
   transform: translateX(-4px) scaleX(-1);
 }
 
-.deleteModalBackdrop {
-  display: grid;
-  position: fixed;
-  z-index: 1000;
-  inset: 0;
-  place-items: center;
-  padding: var(--spacing-4);
-  background: oklch(0.21 0.006 285.885 / 38%);
-  backdrop-filter: blur(2px);
-}
-
 .deleteModal {
-  width: min(100%, 32rem);
-  padding: 6px;
-  border: 1px solid var(--color-gray-700);
-  border-radius: calc(var(--radius-sm) + 7px);
-  background: var(--color-secondary);
-  box-shadow: var(--shadow-lg);
-}
-
-.deleteModalMessage {
-  padding: clamp(var(--spacing-3), 1.8vw, var(--spacing-4));
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  width: min(calc(100% - var(--spacing-8)), 24rem);
+  padding: var(--spacing-5);
+  border: 0;
+  border-radius: var(--radius-2xl);
+  background: var(--color-popover);
+  color: var(--color-popover-foreground);
+  box-shadow: var(--shadow-float);
 }
 
 .deleteModalMessage h2 {
   margin: 0;
   color: var(--color-text);
-  font-size: clamp(1.125rem, 2vw, 1.375rem);
+  font-size: var(--type-heading-5-size);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: var(--type-heading-5-line-height);
 }
 
 .deleteModalMessage p {
-  margin: var(--spacing-2) 0 0;
-  color: var(--color-text-paragraph);
-  font-size: clamp(0.875rem, 1.5vw, 1rem);
-  line-height: 1.55;
+  margin: var(--spacing-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--type-ui-size);
+  line-height: var(--type-ui-line-height);
 }
 
 .deleteModalActions {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
   gap: var(--spacing-2);
-  padding: var(--spacing-2) var(--spacing-1) var(--spacing-1);
+  margin-block-start: var(--spacing-5);
 }
 
 .deleteCancelButton,
 .deleteConfirmButton {
   display: inline-flex;
-  min-width: 6.5rem;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
+  flex: 1;
   align-items: center;
   justify-content: center;
   padding-inline: var(--spacing-4);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
+  border: 0;
+  border-radius: var(--radius-lg);
   font: inherit;
-  font-size: var(--type-body-size);
-  font-weight: 600;
+  font-size: var(--type-ui-size);
+  font-weight: 500;
   cursor: pointer;
+  transition: filter var(--duration-fast) ease-out;
 }
 
 .deleteCancelButton {
-  background: var(--color-surface);
-  color: var(--color-text);
+  background: var(--color-secondary);
+  color: var(--color-secondary-foreground);
 }
 
 .deleteConfirmButton {
-  min-width: 8rem;
-  border-color: oklch(0.536 0.204 27.702);
-  background: oklch(0.568 0.214 27.484);
-  color: oklch(1 0 0);
+  background: var(--color-danger-solid-hover);
+  color: var(--color-action-foreground);
+  box-shadow: var(--shadow-button-danger);
 }
 
 .deleteCancelButton:focus-visible,
@@ -509,23 +230,9 @@
 }
 
 @media (hover: hover) {
-  .deleteCancelButton:hover {
-    background: var(--color-secondary);
-  }
-
-  .deleteConfirmButton:hover {
-    background: oklch(0.516 0.191 27.247);
-  }
-}
-
-@media (max-width: 480px) {
-  .deleteModalActions {
-    flex-direction: column-reverse;
-  }
-
-  .deleteCancelButton,
-  .deleteConfirmButton {
-    width: 100%;
+  .deleteCancelButton:hover,
+.deleteConfirmButton:hover {
+    filter: brightness(0.95);
   }
 }
 
@@ -556,17 +263,15 @@
   background: var(--scrollbar-thumb-active);
 }
 
-
 .functionPage {
   padding-block: clamp(var(--spacing-4), 2vw, var(--spacing-6));
   padding-block-start: var(--spacing-16);
   padding-inline: 24px;
 }
 
-.functionContent,
 .breadcrumb {
   width: 100%;
-  max-width: 644px;
+  max-width: 900px;
   margin-inline: auto;
 }
 
@@ -574,14 +279,6 @@
   max-width: 64rem;
   margin: 0 auto clamp(var(--spacing-5), 2.5vw, var(--spacing-8));
   text-align: center;
-}
-
-.functionTitleRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem 1rem;
 }
 
 .functionTitle {
@@ -647,16 +344,13 @@
   gap: 0.625rem;
   padding-inline: 1.25rem;
   border: 0;
-  border-radius: 9999px;
-  background: linear-gradient(180deg, oklch(0.746 0.16 232.661) 0%, oklch(0.685 0.169 237.323) 100%);
-  color: oklch(1 0 0);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--color-action-from), var(--color-action-to));
+  color: var(--color-action-foreground);
   font: inherit;
   font-size: 1rem;
   font-weight: 500;
-  box-shadow:
-    inset 0 0 1px 1px oklch(1 0 0 / 6%),
-    0 1.5px 2px 0 oklch(0 0 0 / 10%),
-    0 0 0 1px oklch(0.685 0.169 237.323);
+  box-shadow: var(--shadow-action);
   opacity: 1;
   cursor: pointer;
   transition: transform 150ms ease-out, background 150ms ease-out, box-shadow 150ms ease-out, filter 150ms ease-out;
@@ -697,62 +391,6 @@
   font-size: var(--type-body-size);
   line-height: 1.5;
   text-align: center;
-}
-
-.functionDetails {
-  display: grid;
-  width: 100%;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
-  align-items: start;
-  gap: clamp(var(--spacing-4), 2.5vw, var(--spacing-6));
-  margin-block-start: var(--spacing-5);
-  margin-inline: auto;
-}
-
-.functionIntroduction {
-  max-width: 72ch;
-  margin: 0;
-  color: var(--color-text-paragraph);
-  font-size: var(--type-body-size);
-  line-height: 1.6;
-}
-
-.benefitList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.benefitList li {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  color: var(--color-text-paragraph);
-  font-size: var(--type-body-size);
-  line-height: 1.5;
-}
-
-.benefitIcon {
-  display: grid;
-  width: 1.5rem;
-  height: 1.5rem;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: var(--radius-full);
-  background: oklch(0.963 0.019 240.727);
-}
-
-.benefitCheck {
-  display: grid;
-  width: 1rem;
-  height: 1rem;
-  place-items: center;
-  border-radius: var(--radius-full);
-  background: oklch(0.677 0.167 243.906);
-  color: oklch(1 0 0);
 }
 
 .otherTools {
@@ -815,12 +453,6 @@
     padding: var(--spacing-4) var(--spacing-3);
   }
 
-  .functionDetails {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--spacing-5);
-    margin-block-start: var(--spacing-6);
-  }
-
   .otherTools {
     margin-block-start: var(--spacing-8);
   }
@@ -856,51 +488,12 @@
   text-align: center;
 }
 
-.uploadedWorkspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--spacing-4);
-}
-
-.uploadedFilesPanel,
-.settingsPanel {
-  min-width: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-2xl);
-  box-shadow: var(--shadow-xs);
-}
-
-.uploadedFilesPanel {
-  min-height: 20rem;
-  padding: var(--spacing-4);
-  background: var(--color-secondary);
-}
-
-.uploadedPanelHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-3);
-  margin-block-end: var(--spacing-4);
-}
-
-.uploadedPanelHeading {
-  text-align: start;
-}
-
-.uploadedPanelTitle,
 .settingsTitle {
   margin: 0;
   color: var(--color-text);
   font-size: var(--type-heading-4-size);
   font-weight: 600;
   line-height: 1.3;
-}
-
-.uploadedPanelTitle span {
-  color: var(--color-text-muted);
-  font-weight: 500;
 }
 
 .settingsSummary {
@@ -910,14 +503,6 @@
   line-height: 1.5;
 }
 
-.uploadedPanelActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-2);
-  margin-inline-start: auto;
-}
-
-.secondaryAction,
 .clearAction {
   display: inline-flex;
   min-height: 2.25rem;
@@ -935,7 +520,6 @@
   cursor: pointer;
 }
 
-.secondaryAction,
 .clearAction {
   box-sizing: border-box;
   position: relative;
@@ -948,30 +532,6 @@
   border-radius: var(--radius-full);
 }
 
-.actionTooltip {
-  position: absolute;
-  z-index: 5;
-  inset-block-start: calc(100% + 0.375rem);
-  inset-inline-end: 0;
-  padding: 0.25rem 0.5rem;
-  border-radius: var(--radius-sm);
-  background: var(--color-text);
-  color: oklch(1 0 0);
-  font-size: var(--type-caption-size);
-  font-weight: 400;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--duration-fast);
-}
-
-.secondaryAction:hover .actionTooltip,
-.secondaryAction:focus-visible .actionTooltip,
-.clearAction:hover .actionTooltip,
-.clearAction:focus-visible .actionTooltip {
-  opacity: 1;
-}
-
 .clearAction {
   color: oklch(0.536 0.204 27.702);
   box-shadow: var(--shadow-xs);
@@ -982,17 +542,6 @@
     border-color 150ms ease-out;
 }
 
-.secondaryAction {
-  border-color: oklch(1 0 0 / 60%);
-  background: linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.976 0 0) 100%);
-  box-shadow:
-    0 3px 6px oklch(0 0 0 / 10%),
-    inset 0 0 3px 1px oklch(1 0 0 / 90%),
-    0 0 0 1px oklch(0.922 0 0);
-  transition: transform 150ms ease-out, background 150ms ease-out, box-shadow 150ms ease-out;
-}
-
-.secondaryAction:focus-visible,
 .clearAction:focus-visible,
 .removeFileButton:focus-visible {
   outline: 2px solid var(--color-ring);
@@ -1000,13 +549,6 @@
 }
 
 @media (hover: hover) {
-  .secondaryAction:hover {
-    background: linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.958 0 0) 100%);
-    box-shadow:
-      0 3px 6px oklch(0 0 0 / 10%),
-      inset 0 0 3px 1px oklch(1 0 0 / 80%),
-      0 0 0 1px oklch(0.882 0 0);
-  }
 
   .clearAction:not(:disabled):hover {
     border-color: oklch(0.854 0.056 18.314);
@@ -1016,7 +558,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .secondaryAction:active,
   .clearAction:active {
     transform: scale(0.96);
   }
@@ -1225,26 +766,6 @@
   font-size: var(--type-ui-size);
 }
 
-.settingsPanel {
-  display: flex;
-  flex-direction: column;
-  padding: 6px;
-  border-color: var(--color-gray-600);
-  background: var(--color-secondary);
-}
-
-.settingsPanelInner {
-  display: flex;
-  min-width: 0;
-  min-height: 0;
-  flex: 1;
-  flex-direction: column;
-  padding: var(--spacing-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-}
-
 .settingsOptions,
 .modeSettings {
   display: flex;
@@ -1255,7 +776,7 @@
 
 .settingsToggle {
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
+  grid-template-columns: 2rem minmax(0, 1fr);
   align-items: start;
   gap: var(--spacing-3);
   cursor: pointer;
@@ -1271,33 +792,41 @@
 }
 
 .toggleTrack {
-  display: flex;
-  width: 3rem;
-  height: 1.625rem;
-  align-items: center;
-  padding: 2px;
-  border: 1px solid var(--color-border-strong);
+  position: relative;
+  width: 2rem;
+  height: 1.25rem;
   border-radius: var(--radius-full);
-  background: var(--color-gray-300);
-  transition: background-color var(--duration-fast), border-color var(--duration-fast);
+  background: var(--color-gray-600);
+  transition: background-color var(--duration-fast) ease-out;
 }
 
 .toggleTrack span {
-  width: 1.25rem;
-  height: 1.25rem;
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 1rem;
+  height: 1rem;
   border-radius: var(--radius-full);
-  background: var(--color-surface);
+  background: white;
   box-shadow: var(--shadow-xs);
-  transition: transform var(--duration-fast);
+  transition: translate 200ms ease-out, width 200ms ease-out;
 }
 
 .settingsToggle input:checked + .toggleTrack {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
+  background: var(--color-accent);
 }
 
 .settingsToggle input:checked + .toggleTrack span {
-  transform: translateX(1.25rem);
+  translate: 0.75rem;
+}
+
+/* The thumb stretches while pressed. */
+.settingsToggle:active .toggleTrack span {
+  width: 1.25rem;
+}
+
+.settingsToggle:active input:checked + .toggleTrack span {
+  translate: 0.5rem;
 }
 
 .settingsToggle input:focus-visible + .toggleTrack {
@@ -1364,6 +893,76 @@
   color: var(--color-text);
   font-size: var(--type-ui-size);
   font-weight: 550;
+}
+
+.segmented {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-secondary);
+}
+
+.segmentedPill {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  width: calc((100% - 4px) / var(--columns));
+  height: calc((100% - 4px) / var(--rows));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+  transform: translate(calc(var(--column) * 100%), calc(var(--row) * 100%));
+}
+
+.segmented label {
+  position: relative;
+  display: flex;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-paragraph);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .segmented label:hover {
+    color: var(--color-text);
+  }
+}
+
+.segmented label:has(:checked) {
+  color: var(--color-text);
+}
+
+.segmented label:has(:focus-visible) {
+  border-radius: var(--radius-md);
+  outline: 2px solid var(--color-ring);
+  outline-offset: -2px;
+}
+
+/* Beats the text input styles of .settingField, which wraps this control. */
+.settingField .segmented input {
+  position: absolute;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .segmentedPill {
+    /* The same slide as SegmentedControl in w-components. */
+    transition: transform 300ms var(--ease-standard);
+  }
+
+  .segmented label {
+    transition: color var(--duration-fast) ease-out;
+  }
 }
 
 .dropdownField {
@@ -1470,18 +1069,15 @@
   gap: var(--spacing-2);
   padding-inline: var(--spacing-4);
   border: 0;
-  border-radius: var(--radius-full);
-  background: linear-gradient(180deg, oklch(0.746 0.16 232.661) 0%, oklch(0.685 0.169 237.323) 100%);
-  color: oklch(1 0 0);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--color-action-from), var(--color-action-to));
+  color: var(--color-action-foreground);
   font: inherit;
   font-weight: 500;
   opacity: 1;
   cursor: pointer;
   margin-block-start: var(--spacing-3);
-  box-shadow:
-    inset 0 0 1px 1px oklch(1 0 0 / 6%),
-    0 1.5px 2px 0 oklch(0 0 0 / 10%),
-    0 0 0 1px oklch(0.685 0.169 237.323);
+  box-shadow: var(--shadow-action);
   transition: transform 150ms ease-out, filter 150ms ease-out;
 }
 
@@ -1516,19 +1112,6 @@
 }
 
 @media (max-width: 760px) {
-  .uploadedFilesPanel,
-  .uploadedFilesPanel {
-    padding: var(--spacing-3);
-  }
-
-  .settingsPanel {
-    padding: 6px;
-  }
-
-  .settingsPanelInner {
-    min-height: 0;
-    padding: var(--spacing-3);
-  }
 
   .uploadedFileGrid {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 15rem));
@@ -1554,7 +1137,7 @@
 
 .homeContent {
   width: 100%;
-  max-width: 644px;
+  max-width: 900px;
   margin-inline: auto;
 }
 
@@ -1655,7 +1238,7 @@
 
 @media (hover: hover) {
   .homeChangeButton:hover,
-  .homeToolLink:hover {
+.homeToolLink:hover {
     background: var(--color-secondary);
   }
 }
@@ -1742,11 +1325,6 @@
   transform: scaleX(-1);
 }
 
-/* QR code generator */
-.qrFields {
-  margin-block-start: 0;
-}
-
 .qrPair {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
@@ -1784,35 +1362,6 @@
   white-space: nowrap;
 }
 
-.qrResult {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
-}
-
-.qrPreview {
-  display: flex;
-  min-height: 19rem;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: var(--spacing-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-gray-background);
-  color: var(--color-text-muted);
-  text-align: center;
-}
-
-.qrPreview img {
-  width: min(100%, 16rem);
-  height: auto;
-}
-
-.qrResult .processButton {
-  margin-block-start: 0;
-}
-
 .qrSecondaryDownload {
   display: inline-flex;
   min-height: 3rem;
@@ -1839,67 +1388,10 @@
   outline-offset: 3px;
 }
 
-/* Image splitter */
-.splitPreviewPanel {
-  display: flex;
-  min-width: 0;
-  min-height: 0;
-  flex-direction: column;
-  gap: var(--spacing-3);
-}
-
-.splitPreview {
-  position: relative;
-  direction: ltr;
-  width: 100%;
-  overflow: hidden;
-  background: var(--color-surface);
-}
-
-.splitPreview img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.splitPiece {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  /* A light and a dark edge keep the cut lines visible on any picture. */
-  outline: 1px solid oklch(1 0 0);
-  box-shadow: inset 0 0 0 1px oklch(0 0 0 / 0.55);
-}
-
-.splitPiecePartial {
-  background: oklch(0.666 0.157 58.318 / 0.22);
-}
-
-.splitPiece b {
-  padding: 0 0.25rem;
-  border-radius: var(--radius-xs);
-  background: oklch(0 0 0 / 0.6);
-  color: oklch(1 0 0);
-  font-size: 0.625rem;
-  line-height: 1.4;
-}
-
 .splitPresets {
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-2);
-}
-
-.splitSecondary {
-  margin-block-start: var(--spacing-3);
-}
-
-.splitPreviewPanel .homeFileRow {
-  flex-wrap: wrap;
-}
-
-.splitPreviewPanel .homeFileText {
-  flex-basis: 10rem;
 }
 
 /* Home search */
@@ -2037,24 +1529,6 @@
   }
 }
 
-/* Some tools keep the wider, side-by-side workspace: files and settings together. */
-.wideTool .functionContent,
-.wideTool .breadcrumb {
-  max-width: 900px;
-}
-
-@media (min-width: 761px) {
-  .wideTool .uploadedWorkspace {
-    grid-template-columns: minmax(0, 1fr) minmax(250px, 300px);
-    align-items: stretch;
-  }
-
-  .wideTool .uploadedFilesPanel,
-  .wideTool .settingsPanel {
-    min-height: 30rem;
-  }
-}
-
 /* Settings grouped by space and a heading: no boxes or divider lines. */
 .groupedSettings {
   gap: var(--spacing-6);
@@ -2092,48 +1566,194 @@
 }
 
 /* One colour control for every tool that picks a colour. */
-.colorControl {
+.colorCell {
   display: flex;
+  width: 100%;
   min-height: 2.5rem;
   align-items: center;
-  gap: var(--spacing-2);
-  padding-inline: var(--spacing-2) 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  cursor: pointer;
-}
-
-.settingField .colorControl input[type='color'] {
-  width: 1.75rem;
-  min-height: 1.75rem;
-  height: 1.75rem;
-  flex: 0 0 auto;
-  padding: 0;
+  gap: var(--spacing-3);
+  padding: 0 var(--spacing-2) 0 var(--spacing-4);
   border: 0;
-  border-radius: var(--radius-full);
-  background: none;
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  color: var(--color-card-foreground);
+  box-shadow: var(--shadow-custom);
+  font: inherit;
+  font-size: var(--type-ui-size);
+  text-align: left;
   cursor: pointer;
+  transition: scale var(--duration-fast) ease-out;
 }
 
-.colorControl input[type='color']::-webkit-color-swatch-wrapper {
-  padding: 0;
+.colorCell:active {
+  scale: 0.97;
 }
 
-.colorControl input[type='color']::-webkit-color-swatch {
-  border: 1px solid oklch(0 0 0 / 0.15);
-  border-radius: var(--radius-full);
+.colorCell:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
 }
 
-.colorControl input[type='color']::-moz-color-swatch {
-  border: 1px solid oklch(0 0 0 / 0.15);
-  border-radius: var(--radius-full);
+.colorCell > span:first-child {
+  min-width: 0;
+  flex: 1;
+  font-weight: 500;
 }
 
 .colorValue {
   direction: ltr;
-  font-weight: 400;
+  color: var(--color-ink-secondary);
   font-variant-numeric: tabular-nums;
+}
+
+.colorDot {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-full);
+}
+
+.colorPopover {
+  inset: auto;
+  width: 16rem;
+  max-height: 100dvh;
+  margin: var(--spacing-1) 0;
+  overflow-y: auto;
+  padding: var(--spacing-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-popover);
+  color: var(--color-popover-foreground);
+  box-shadow: var(--shadow-lg);
+}
+
+/* Without anchor positioning the picker opens in the middle of the screen. */
+@supports not (position-area: top) {
+  .colorPopover {
+    inset: 0;
+    height: fit-content;
+    margin: auto;
+  }
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.pickerArea {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius-panel-inner);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.pickerThumb {
+  position: absolute;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 3px solid white;
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-md);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.pickerHue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding-inline: var(--spacing-1);
+  font-size: var(--type-ui-size);
+}
+
+.pickerHue > span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.pickerHue > span span {
+  color: var(--color-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.pickerHue input {
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pickerHue input::-webkit-slider-runnable-track {
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+
+.pickerHue input::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  appearance: none;
+  border: 4px solid white;
+  border-radius: var(--radius-full);
+  background: var(--thumb);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+}
+
+.pickerHue input::-moz-range-track {
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+
+.pickerHue input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 4px solid white;
+  border-radius: var(--radius-full);
+  background: var(--thumb);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+}
+
+/* Nine places on a page, laid out as they sit on it. */
+.positionGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-1);
+}
+
+.positionGrid label {
+  position: relative;
+  display: flex;
+  height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.positionGrid input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.positionGrid label:has(input:checked) {
+  background: linear-gradient(180deg, var(--color-action-from), var(--color-action-to));
+  color: var(--color-action-foreground);
+}
+
+.positionGrid label:has(input:focus-visible) {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
 }
 
 /* Dropdowns match the inputs beside them, so paired labels line up. */
@@ -2143,40 +1763,21 @@
   font-size: var(--type-ui-size);
 }
 
-/* A long settings panel keeps its action in view while you scroll through it. */
-.settingsPanel > .processButton {
-  position: sticky;
-  bottom: var(--spacing-4);
-  z-index: 5;
-}
-
-/* Fields reached by keyboard scroll clear of that button. */
-.settingsPanel :is(input, button:not(.processButton)) {
-  scroll-margin-block-end: 5rem;
-}
-
-/* A half-transparent sticky button would show the fields through it. */
-.settingsPanel > .processButton:disabled {
-  opacity: 1;
-  filter: grayscale(0.35) brightness(1.35);
-}
-
 /* ---- Mobile ---- */
 
 /* iOS Safari zooms the page when a focused field's text is under 16px. */
 @media (max-width: 760px) {
   .settingField input:not([type='range']):not([type='color']),
-  .groupedSettings .dropdownTrigger {
+.groupedSettings .dropdownTrigger {
     min-height: 2.75rem;
     font-size: 1rem;
   }
 
-  .colorControl {
+  .colorCell {
     min-height: 2.75rem;
   }
 
   /* Comfortable 44px touch targets. */
-  .secondaryAction,
   .clearAction {
     width: 2.75rem;
     min-width: 2.75rem;
@@ -2191,7 +1792,7 @@
   }
 
   .dragHandle,
-  .removeFileButton {
+.removeFileButton {
     width: 2.75rem;
     height: 2.75rem;
   }
@@ -2207,7 +1808,7 @@
 
   /* Full file names: there's no hover on a phone to reveal a cut-off one. */
   .homeFileName,
-  .uploadedFileName {
+.uploadedFileName {
     overflow: visible;
     overflow-wrap: anywhere;
     text-overflow: clip;
@@ -2280,4 +1881,853 @@
     grid-area: 2 / 2;
     margin: 0;
   }
+}
+
+/* ---- Split PDF ---- */
+
+.smallButton {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding-inline: var(--spacing-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--type-ui-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.smallButton[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.smallButton:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.smallButton:focus-visible,
+.cutButton:focus-visible,
+.pagePick:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+.partList,
+.pageGrid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+}
+
+.partHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  margin-block-end: var(--spacing-2);
+}
+
+.partTitle {
+  min-width: 0;
+  flex: 1;
+}
+
+.partTitle h3 {
+  margin: 0;
+  font-size: var(--type-ui-size);
+  font-weight: 600;
+}
+
+.partTitle p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+  overflow-wrap: anywhere;
+}
+
+.keepToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: var(--type-ui-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.keepToggle input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-primary);
+}
+
+.pageGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: var(--spacing-5);
+}
+
+.pageCard {
+  position: relative;
+  padding: var(--spacing-2);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.pagePick {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pageCard:has([aria-pressed='true']) {
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+.pageThumb {
+  display: flex;
+  position: relative;
+  aspect-ratio: 3 / 4;
+  align-items: center;
+  justify-content: center;
+}
+
+.pageThumb img {
+  max-width: 100%;
+  max-height: 100%;
+  box-shadow: var(--shadow-sm);
+}
+
+.pageNumber {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+  margin-block-start: var(--spacing-2);
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+}
+
+.pageCheck {
+  display: grid;
+  width: 1rem;
+  height: 1rem;
+  place-items: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+}
+
+.pagePick[aria-pressed='true'] .pageCheck {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+
+/* Sits in the gap between two pages. */
+.cutButton {
+  display: grid;
+  position: absolute;
+  z-index: 1;
+  top: 40%;
+  inset-inline-end: calc(-1 * var(--spacing-5) / 2 - 0.875rem);
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .cutButton:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+}
+
+.nativeDialog {
+  margin: auto;
+}
+
+.nativeDialog::backdrop {
+  background: oklch(0.21 0.006 285.885 / 38%);
+  backdrop-filter: blur(2px);
+}
+
+/* ---- Split editor: a full-screen workspace with its settings in a drawer ---- */
+
+.editor {
+  display: flex;
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  background: var(--color-canvas);
+  color: var(--color-text);
+  text-align: start;
+}
+
+/* The editor covers the whole window, so the page around it steps aside. */
+:global(body):has(.editor) {
+  overflow: hidden;
+}
+
+:global(body):has(.editor) :global(footer:not([class])),
+:global(body):has(.editor) > :global(footer),
+.functionPage:has(.editor) .breadcrumb {
+  display: none;
+}
+
+.editorMain {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.editorHeader {
+  padding: var(--spacing-4) var(--spacing-5);
+}
+
+.editorIdentity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.editorIdentity > div {
+  min-width: 0;
+}
+
+.editorIdentity h1 {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--type-body-size);
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editorIdentity p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--type-ui-size);
+}
+
+.roundButton,
+.iconButton {
+  display: inline-flex;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.roundButton {
+  background: var(--color-secondary);
+}
+
+.iconButton {
+  background: none;
+}
+
+.roundButton[aria-pressed='true'] {
+  background: var(--color-border);
+}
+
+.iconButton:disabled,
+.roundButton:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.roundButton:focus-visible,
+.iconButton:focus-visible,
+.stripPage:focus-visible,
+.stripCut:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+.editorCanvas {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding-inline: var(--spacing-5);
+}
+
+.pageView {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.pageCaption,
+.pageActions {
+  display: flex;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-4);
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.stage {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  container-type: size;
+}
+
+.stageSheet {
+  flex: none;
+  margin: auto;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-custom);
+  scrollbar-width: none;
+}
+
+.stagePaper {
+  position: relative;
+}
+
+.stageSheet img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Text the tool will write, laid over a preview. */
+.pageMarks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.stageSheet[data-zoomed] {
+  cursor: grab;
+  user-select: none;
+}
+
+.stageSheet[data-zoomed]:active {
+  cursor: grabbing;
+}
+
+.stage > svg {
+  margin: auto;
+}
+
+.gridView {
+  width: 100%;
+  max-width: 900px;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  margin-inline: auto;
+  padding: var(--spacing-1) var(--spacing-6);
+}
+
+/* The page sits the same distance from every edge of its card, and its corners
+   follow the card's: card radius (lg, 12px) minus its padding (8px). */
+.gridView .pageThumb:has(img:not([style])) {
+  aspect-ratio: auto;
+}
+
+.gridView .pageThumb img:not([style]) {
+  width: 100%;
+}
+
+.gridView .pageThumb img,
+.stripPage img {
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-custom);
+}
+
+.gridView .pageCard {
+  background: var(--color-secondary);
+}
+
+.editorNotice {
+  min-height: 1.5rem;
+  margin: 0;
+  padding: var(--spacing-1) var(--spacing-5) 0;
+  color: var(--color-text-muted);
+  font-size: var(--type-ui-size);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.editorError {
+  color: var(--color-danger);
+}
+
+.editorFooter {
+  /* As tall as the page strip, so the buttons don't move when it is hidden. */
+  min-height: 5.25rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacing-4);
+  padding: var(--spacing-2) var(--spacing-5) var(--spacing-4);
+}
+
+.editorTools {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.zoomControl {
+  display: flex;
+  border-radius: var(--radius-full);
+  background: var(--color-secondary);
+}
+
+.strip {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-1);
+}
+
+.stripList {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--spacing-1);
+  overflow-x: auto;
+  margin: 0;
+  padding: var(--spacing-1);
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.stripList li {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+.stripPage {
+  position: relative;
+  width: 2.5rem;
+  height: 3.25rem;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.stripPage[aria-current] {
+  border-color: var(--color-text);
+}
+
+.stripPage .pageThumb {
+  height: 100%;
+}
+
+.stripSkipped {
+  opacity: 0.35;
+}
+
+.stripCheck {
+  display: grid;
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 1rem;
+  height: 1rem;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+
+.stripCut {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--color-text-muted);
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.stripCut[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  opacity: 1;
+}
+
+.stripBreak {
+  width: 2px;
+  height: 2.5rem;
+  margin-inline: var(--spacing-2);
+  border-radius: 2px;
+  background: var(--color-primary);
+}
+
+.drawer {
+  display: flex;
+  width: min(19rem, 100%);
+  min-height: 0;
+  flex: none;
+  flex-direction: column;
+  margin: 14px 14px 14px 0;
+  padding: var(--spacing-5);
+  border-radius: var(--radius-2xl);
+  background: var(--color-secondary);
+}
+
+/* Fields sit in the drawer, and the chosen segment stands out from them. */
+.drawer .segmented,
+.drawer .settingField input,
+.drawer .dropdownTrigger {
+  background: var(--color-canvas);
+}
+
+.drawer .segmentedPill {
+  background: var(--color-secondary);
+}
+
+/* Long settings scroll on their own, so the main action stays in view. */
+.drawerBody {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  /* Room for focus rings, which the scrolling box would otherwise clip. */
+  margin-inline: -4px;
+  padding: 0 4px 4px;
+}
+
+.drawerFooter .editorNotice {
+  padding: var(--spacing-2) 0 0;
+}
+
+@media (max-width: 760px) {
+  .editorHeader {
+    padding: var(--spacing-3);
+  }
+
+  .editorCanvas {
+    padding-inline: var(--spacing-3);
+  }
+
+  .gridView {
+    padding-inline: var(--spacing-4);
+  }
+
+  .editorFooter {
+    padding: var(--spacing-2) var(--spacing-3);
+  }
+
+  .zoomControl {
+    display: none;
+  }
+
+  /* The settings sit under the pages instead of beside them. */
+  .editor {
+    flex-direction: column;
+  }
+
+  .editorMain {
+    min-height: 0;
+  }
+
+  .drawer {
+    width: auto;
+    max-height: 45dvh;
+    margin: 0 8px 8px;
+    padding: var(--spacing-4);
+  }
+}
+
+/* Something to show in the middle of the editor when there are no pages. */
+.editorCenter {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-3);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.qrImage {
+  width: min(100%, 24rem);
+  height: auto;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-custom);
+}
+
+.gridView .uploadedFileCard {
+  border-color: transparent;
+  background: var(--color-secondary);
+  box-shadow: none;
+}
+
+.gridView .uploadedFileCardDropTarget {
+  border-color: var(--color-text);
+}
+
+.drawer .qrPair {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.drawer .qrSecondaryDownload {
+  width: 100%;
+  margin-block-start: var(--spacing-2);
+  border-radius: var(--radius-lg);
+}
+
+/* Before a file is chosen: the whole window takes a drop. */
+.uploadScreen {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  padding-block: var(--spacing-16) var(--spacing-6);
+  transition: background-color var(--duration-fast) ease;
+}
+
+.uploadScreenDragging {
+  background: var(--color-secondary);
+}
+
+.functionPage:has(.uploadScreen) {
+  position: relative;
+  padding-block: 0;
+}
+
+.functionPage:has(.uploadScreen) .breadcrumb {
+  display: none;
+}
+
+.uploadBack {
+  position: absolute;
+  inset-block-start: var(--spacing-4);
+  inset-inline-start: var(--spacing-5);
+}
+
+.uploadCenter {
+  display: flex;
+  width: 100%;
+  max-width: 900px;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-3);
+  text-align: center;
+}
+
+.uploadScreen .uploadTools {
+  max-width: 900px;
+  justify-content: center;
+  border: 0;
+}
+
+/* The poster as large as fits, with its finished size along the top and side. */
+.sheetStage {
+  display: grid;
+  min-height: 6rem;
+  flex: 1;
+  place-items: center;
+  container-type: size;
+}
+
+.sheetFigure {
+  display: grid;
+  margin: 0;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  grid-template-rows: 1.5rem auto;
+  gap: var(--spacing-2);
+  width: calc(min(100cqw - 2rem, (100cqh - 2rem) * var(--ratio)) + 2rem);
+}
+
+.sheetWidth,
+.sheetHeight {
+  align-self: center;
+  justify-self: center;
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sheetWidth {
+  grid-area: 1 / 2;
+}
+
+.sheetHeight {
+  grid-area: 2 / 1;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+}
+
+.sheetGrid {
+  grid-area: 2 / 2;
+  width: 100%;
+}
+
+.sheetGrid {
+  display: grid;
+  direction: ltr;
+  gap: 2px;
+}
+
+/* Paper stays white in any theme. */
+.sheet {
+  display: grid;
+  position: relative;
+  place-items: center;
+  background: oklch(1 0 0);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.sheet:hover {
+  z-index: 1;
+  box-shadow: 0 0 0 2px var(--color-ring);
+}
+
+.sheetPrint {
+  grid-area: 1 / 1;
+  place-self: start;
+  background-repeat: no-repeat;
+}
+
+.sheet b {
+  position: absolute;
+  inset-block-end: 2px;
+  inset-inline-end: 2px;
+  padding-inline: 0.25rem;
+  border-radius: var(--radius-sm);
+  background: oklch(1 0 0 / 0.85);
+  color: oklch(0.25 0 0);
+  font-size: 0.625rem;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+/* Two download buttons leave little room for the settings on a phone, so this
+   drawer is taller and the empty strip above it goes. */
+@media (max-width: 760px) {
+  .drawer:has(.qrSecondaryDownload) {
+    max-height: 60dvh;
+    height: 60dvh;
+  }
+
+  .editorMain .editorFooter:empty {
+    display: none;
+  }
+}
+
+/* Each sheet opens on its own when clicked, and can be left out from its corner. */
+.sheetOpen {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.sheetOpen:focus-visible {
+  outline: 2px solid var(--color-ring);
+}
+
+.sheetToggle {
+  display: grid;
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+  width: 1.375rem;
+  height: 1.375rem;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: oklch(1 0 0 / 0.92);
+  color: oklch(0.25 0 0);
+  box-shadow: var(--shadow-xs);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sheet:hover .sheetToggle,
+.sheetToggle:focus-visible,
+.sheetToggle[aria-pressed="true"] {
+  opacity: 1;
+}
+
+/* Touch screens have no hover, so sheets are left out from the large view. */
+@media (hover: none) {
+  .sheetToggle:not([aria-pressed="true"]) {
+    display: none;
+  }
+}
+
+.sheetOut .sheetPrint {
+  opacity: 0.18;
+  filter: grayscale(1);
+}
+
+.roundButton:disabled {
+  opacity: 0.4;
+}
+
+/* One sheet alone: in the stage and in the strip. */
+.stagePaper > .sheet,
+.pageThumb > .sheet {
+  box-shadow: none;
+}
+
+.pageThumb > .sheet {
+  box-shadow: var(--shadow-sm);
 }

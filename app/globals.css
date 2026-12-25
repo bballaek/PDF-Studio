@@ -1,46 +1,15 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.004 285.823);
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: "Allo", var(--font-anuphan), sans-serif;
-  --color-gray-background: var(--color-gray-background);
-  --color-gray-100: var(--color-gray-100);
-  --color-gray-200: var(--color-gray-200);
-  --color-gray-300: var(--color-gray-300);
-  --color-gray-400: var(--color-gray-400);
-  --color-gray-1000: var(--color-gray-1000);
-  --color-gray-1100: var(--color-gray-1100);
-  --color-gray-1200: var(--color-gray-1200);
-  --color-preview-bg: var(--color-surface);
-  --color-preview-border: var(--color-border);
-  --shadow-custom: 0 0 0 1px oklch(0 0 0 / 0.06), 0 1px 2px -1px oklch(0 0 0 / 0.06), 0 2px 4px 0 oklch(0 0 0 / 0.04);
-  --radius-xs: var(--radius-xs);
-  --radius-sm: var(--radius-sm);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-lg);
-  --radius-xl: var(--radius-xl);
-  --radius-2xl: var(--radius-2xl);
-  --radius-full: var(--radius-full);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.141 0.004 285.823);
-    --foreground: oklch(0.967 0.001 286.375);
-  }
-}
+/* The very files that get embedded in exported PDFs, so previews match them. */
+@font-face { font-family: "pdf-sarabun"; src: url("/fonts/Sarabun-Regular.ttf"); }
+@font-face { font-family: "pdf-prompt"; src: url("/fonts/Prompt-Regular.ttf"); }
+@font-face { font-family: "pdf-kanit"; src: url("/fonts/Kanit-Regular.ttf"); }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: "Allo", var(--font-anuphan), var(--font-sarabun), var(--font-prompt), system-ui, -apple-system, sans-serif;
-  font-variation-settings: "ROND" 100;
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font-family: var(--font-inter), var(--font-anuphan), var(--font-sarabun), var(--font-prompt), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

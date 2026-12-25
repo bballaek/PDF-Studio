@@ -1,166 +1,112 @@
 import { PDFDocument, degrees } from 'pdf-lib';
 import JSZip from 'jszip';
 import { loadEditablePdf } from './pdf-load';
+import { pagesBetween, partFileName } from './page-ranges';
 
-export interface SplitResult {
-  zipBlob?: Blob;
-  singleBlob?: Blob;
-  fileName: string;
-}
-
-export async function splitPdfAllPages(
-  pdfBytes: ArrayBuffer,
-  baseName: string,
-  rotationsMap?: Map<number, number> // pageNum (1-indexed) -> rotation angle
-): Promise<Blob> {
-  const srcDoc = await loadEditablePdf(pdfBytes);
-  const totalPages = srcDoc.getPageCount();
-  const zip = new JSZip();
-
-  const cleanName = baseName.replace(/\.pdf$/i, '');
-
-  for (let i = 0; i < totalPages; i++) {
-    const pageNum = i + 1;
-    const singleDoc = await PDFDocument.create();
-    const [copiedPage] = await singleDoc.copyPages(srcDoc, [i]);
-
-    if (rotationsMap && rotationsMap.has(pageNum)) {
-      const rot = rotationsMap.get(pageNum) || 0;
-      if (rot) {
-        const currentRot = copiedPage.getRotation().angle;
-        copiedPage.setRotation(degrees((currentRot + rot) % 360));
-      }
-    }
-
-    singleDoc.addPage(copiedPage);
-
-    const singleBytes = await singleDoc.save();
-    const padNum = String(pageNum).padStart(String(totalPages).length, '0');
-    zip.file(`${cleanName}_page_${padNum}.pdf`, singleBytes);
+// Page numbers start at 1. `rotation` is added to whatever each page already has.
+async function copyPages(source: PDFDocument, pages: number[], rotation: number) {
+  const output = await PDFDocument.create();
+  for (const page of await output.copyPages(source, pages.map((number) => number - 1))) {
+    if (rotation) page.setRotation(degrees((page.getRotation().angle + rotation) % 360));
+    output.addPage(page);
   }
-
-  return await zip.generateAsync({ type: 'blob' });
+  return output.save();
 }
 
+/** One PDF of the chosen pages, or with `asSeparateFiles` a ZIP of one PDF per page. */
 export async function extractSelectedPages(
   pdfBytes: ArrayBuffer,
-  pagesToExtract: number[], // 1-indexed
+  pagesToExtract: number[],
   asSeparateFiles: boolean,
   baseName: string,
-  rotationsMap?: Map<number, number>
-): Promise<{ blob: Blob; isZip: boolean; downloadName: string }> {
-  const srcDoc = await loadEditablePdf(pdfBytes);
-  const totalPages = srcDoc.getPageCount();
+  rotation = 0,
+): Promise<{ blob: Blob; downloadName: string }> {
+  const source = await loadEditablePdf(pdfBytes);
+  const totalPages = source.getPageCount();
   const cleanName = baseName.replace(/\.pdf$/i, '');
-
-  // Filter valid pages
-  const validPages = Array.from(new Set(pagesToExtract))
-    .filter((p) => p >= 1 && p <= totalPages)
+  const pages = Array.from(new Set(pagesToExtract))
+    .filter((page) => page >= 1 && page <= totalPages)
     .sort((a, b) => a - b);
 
-  if (validPages.length === 0) {
-    throw new Error('Select at least 1 page to split');
-  }
+  if (!pages.length) throw new Error('Select at least 1 page to split');
 
-  if (asSeparateFiles) {
-    const zip = new JSZip();
-    for (const pageNum of validPages) {
-      const singleDoc = await PDFDocument.create();
-      const [copiedPage] = await singleDoc.copyPages(srcDoc, [pageNum - 1]);
-
-      if (rotationsMap && rotationsMap.has(pageNum)) {
-        const rot = rotationsMap.get(pageNum) || 0;
-        if (rot) {
-          const currentRot = copiedPage.getRotation().angle;
-          copiedPage.setRotation(degrees((currentRot + rot) % 360));
-        }
-      }
-
-      singleDoc.addPage(copiedPage);
-      const singleBytes = await singleDoc.save();
-      const padNum = String(pageNum).padStart(String(totalPages).length, '0');
-      zip.file(`${cleanName}_page_${padNum}.pdf`, singleBytes);
-    }
-    const zipBlob = await zip.generateAsync({ type: 'blob' });
+  if (!asSeparateFiles) {
+    const bytes = await copyPages(source, pages, rotation);
     return {
-      blob: zipBlob,
-      isZip: true,
-      downloadName: `${cleanName}_split_pages.zip`,
-    };
-  } else {
-    // Merge selected into single PDF
-    const extractedDoc = await PDFDocument.create();
-    for (const pageNum of validPages) {
-      const [copiedPage] = await extractedDoc.copyPages(srcDoc, [pageNum - 1]);
-      if (rotationsMap && rotationsMap.has(pageNum)) {
-        const rot = rotationsMap.get(pageNum) || 0;
-        if (rot) {
-          const currentRot = copiedPage.getRotation().angle;
-          copiedPage.setRotation(degrees((currentRot + rot) % 360));
-        }
-      }
-      extractedDoc.addPage(copiedPage);
-    }
-    const extractedBytes = await extractedDoc.save();
-    const blob = new Blob([extractedBytes as unknown as BlobPart], { type: 'application/pdf' });
-    return {
-      blob,
-      isZip: false,
+      blob: new Blob([bytes as BlobPart], { type: 'application/pdf' }),
       downloadName: `${cleanName}_extracted.pdf`,
     };
   }
+
+  const zip = new JSZip();
+  for (const page of pages) {
+    const number = String(page).padStart(String(totalPages).length, '0');
+    zip.file(`${cleanName}_page_${number}.pdf`, await copyPages(source, [page], rotation));
+  }
+  return { blob: await zip.generateAsync({ type: 'blob' }), downloadName: `${cleanName}_split_pages.zip` };
 }
 
-export async function splitByRanges(
-  pdfBytes: ArrayBuffer,
-  rangesStr: string, // e.g. "1-5, 6-10, 11-20"
-  baseName: string,
-  rotationsMap?: Map<number, number>
-): Promise<Blob> {
-  const srcDoc = await loadEditablePdf(pdfBytes);
-  const totalPages = srcDoc.getPageCount();
-  const cleanName = baseName.replace(/\.pdf$/i, '');
+type Part = { start: number; end: number; bytes: Uint8Array };
+
+async function zipParts(parts: Part[], baseName: string) {
   const zip = new JSZip();
+  for (const { start, end, bytes } of parts) zip.file(partFileName(baseName, start, end), bytes);
+  return zip.generateAsync({ type: 'blob' });
+}
 
-  const parts = rangesStr.split(',').map((p) => p.trim()).filter(Boolean);
-  if (parts.length === 0) {
-    throw new Error('Enter the page ranges to split, such as 1-5, 6-10');
+/** A ZIP with one PDF for each [first page, last page] pair. */
+export async function splitIntoParts(
+  pdfBytes: ArrayBuffer,
+  ranges: [number, number][],
+  baseName: string,
+  rotation = 0,
+): Promise<Blob> {
+  const source = await loadEditablePdf(pdfBytes);
+  const parts: Part[] = [];
+  for (const [start, end] of ranges) {
+    parts.push({ start, end, bytes: await copyPages(source, pagesBetween(start, end), rotation) });
   }
+  return zipParts(parts, baseName);
+}
 
-  let index = 1;
-  for (const part of parts) {
-    let start = 1;
-    let end = 1;
+/** A ZIP of consecutive parts, each as many pages as fit in `maxBytes`. */
+export async function splitBySize(
+  pdfBytes: ArrayBuffer,
+  maxBytes: number,
+  baseName: string,
+  rotation = 0,
+): Promise<Blob> {
+  const source = await loadEditablePdf(pdfBytes);
+  const totalPages = source.getPageCount();
+  const parts: Part[] = [];
 
-    if (part.includes('-')) {
-      const [s, e] = part.split('-').map(Number);
-      start = Math.max(1, isNaN(s) ? 1 : s);
-      end = Math.min(totalPages, isNaN(e) ? totalPages : e);
-    } else {
-      const n = Number(part);
-      start = Math.max(1, isNaN(n) ? 1 : n);
-      end = start;
+  // Pages share fonts and images, so a part's size is only known once it's saved.
+  for (let start = 1; start <= totalPages;) {
+    const build = (end: number) => copyPages(source, pagesBetween(start, end), rotation);
+    let end = start;
+    let bytes = await build(end);
+    if (bytes.byteLength > maxBytes) {
+      throw new Error(`Page ${start} alone is over the size limit. Raise the limit or compress the PDF first.`);
     }
 
-    if (start > end || start > totalPages) continue;
-
-    const rangeDoc = await PDFDocument.create();
-    for (let p = start; p <= end; p++) {
-      const [copiedPage] = await rangeDoc.copyPages(srcDoc, [p - 1]);
-      if (rotationsMap && rotationsMap.has(p)) {
-        const rot = rotationsMap.get(p) || 0;
-        if (rot) {
-          const currentRot = copiedPage.getRotation().angle;
-          copiedPage.setRotation(degrees((currentRot + rot) % 360));
-        }
+    // Grow in doubling steps, then halve the gap to the first size that didn't fit.
+    let tooFar = totalPages + 1;
+    let step = 1;
+    while (tooFar - end > 1) {
+      const next = tooFar > totalPages ? Math.min(totalPages, end + step) : Math.floor((end + tooFar) / 2);
+      const candidate = await build(next);
+      if (candidate.byteLength > maxBytes) {
+        tooFar = next;
+      } else {
+        end = next;
+        bytes = candidate;
+        step *= 2;
       }
-      rangeDoc.addPage(copiedPage);
     }
 
-    const rangeBytes = await rangeDoc.save();
-    zip.file(`${cleanName}_part_${index}_(pages_${start}-${end}).pdf`, rangeBytes);
-    index++;
+    parts.push({ start, end, bytes });
+    start = end + 1;
   }
 
-  return await zip.generateAsync({ type: 'blob' });
+  return zipParts(parts, baseName);
 }

@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
-import { Anuphan, Sarabun, Prompt } from "next/font/google";
-import "allo-font";
+import { Anuphan, Inter, Sarabun, Prompt } from "next/font/google";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 const anuphan = Anuphan({
   weight: ["300", "400", "500", "600", "700"],
@@ -30,15 +35,6 @@ const prompt = Prompt({
 export const metadata: Metadata = {
   title: "PDF Studio | All-in-one PDF tools",
   description: "Number, merge, split, compress, watermark, and convert PDF files on your device.",
-  icons: {
-    icon: [
-      { url: "/favicon.ico" },
-      { url: "/image/favicon.ico" },
-      { url: "/image/logo.png", type: "image/png" },
-    ],
-    shortcut: "/favicon.ico",
-    apple: "/image/logo.png",
-  },
 };
 
 export default function RootLayout({
@@ -49,16 +45,11 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${anuphan.variable} ${sarabun.variable} ${prompt.variable} h-full antialiased`}
+      className={`${inter.variable} ${anuphan.variable} ${sarabun.variable} ${prompt.variable} h-full antialiased`}
     >
-      <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="icon" href="/image/logo.png" type="image/png" />
-        <link rel="apple-touch-icon" href="/image/logo.png" />
-      </head>
       <body className="min-h-full flex flex-col font-sans bg-background text-foreground">
         <div className="flex-1 flex flex-col">{children}</div>
-        <footer className="py-5 text-center text-xs text-zinc-500 dark:text-zinc-400 bg-white/50 dark:bg-zinc-900/50 backdrop-blur-xs">
+        <footer className="py-5 text-center text-xs text-ink-secondary">
           <p className="font-medium tracking-wide">
             © 2026 Aekkarat W. All rights reserved.
           </p>

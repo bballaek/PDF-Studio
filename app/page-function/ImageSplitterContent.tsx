@@ -1,9 +1,7 @@
 'use client';
 
-import Link from 'next/link';
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, LoaderCircle } from 'lucide-react';
-import type { AppMode } from '@/lib/types';
 import { IMAGE_ACCEPT, isImage } from '@/lib/image-files';
 import {
   computeGrid,
@@ -12,6 +10,7 @@ import {
   exportPngZip,
   formatLength,
   MAX_PIECES,
+  NUMBER_STRIP,
   PAPER_SIZES,
   paperSizeMm,
   toMm,
@@ -21,26 +20,21 @@ import {
   type SplitMode,
 } from '@/lib/image-splitter';
 import { takePendingFiles } from '@/lib/pending-files';
-import { DeleteIcon, FolderFileIcon, JpgFileIcon, PngFileIcon } from '../page/FileIcons';
 import { downloadBlob, formatBytes } from '@/lib/download';
 import { useWindowFileDrop } from '../useWindowFileDrop';
+import { BackButton, ConfirmDialog, EditorShell, ProcessButton, UploadScreen, type EditorProps } from './editorParts';
 import { DropdownField } from './fields';
+import { useSheetViewer } from './SheetPreview';
 import styles from '../page/page.module.css';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 type LoadedImage = { element: HTMLImageElement; url: string; file: File };
 
-export function ImageSplitterContent({
-  tool,
-  otherTools,
-}: {
-  tool: { title: string; description: string };
-  otherTools: { mode: AppMode; title: string }[];
-}) {
+export function ImageSplitterContent({ tool, otherTools }: EditorProps) {
   const fileInput = useRef<HTMLInputElement>(null);
+  const removeDialog = useRef<HTMLDialogElement>(null);
   const [image, setImage] = useState<LoadedImage | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState('');
   const [width, setWidth] = useState('2');
   const [height, setHeight] = useState('1');
@@ -54,6 +48,7 @@ export function ImageSplitterContent({
   const [exporting, setExporting] = useState<'png' | 'pdf' | null>(null);
   const [progress, setProgress] = useState(0);
   const [downloaded, setDownloaded] = useState('');
+  const [numbered, setNumbered] = useState(true);
 
   const selectFiles = (incoming: File[]) => {
     if (!incoming.length || exporting) return;
@@ -93,12 +88,6 @@ export function ImageSplitterContent({
     if (pending.length) queueMicrotask(() => selectFilesRef.current(pending));
   }, []);
 
-  const handleDrop = (event: DragEvent<HTMLElement>) => {
-    event.preventDefault();
-    setIsDragging(false);
-    selectFiles(Array.from(event.dataTransfer.files));
-  };
-
   const dotsPerInch = Number(dpi) > 0 ? Number(dpi) : 300;
   const grid = image
     ? computeGrid({
@@ -107,8 +96,25 @@ export function ImageSplitterContent({
         paper: paperSizeMm(paperName, orientation),
         mode,
         manual: { rows: Number(rows), columns: Number(columns) },
+        strip: numbered ? NUMBER_STRIP : 0,
       })
     : null;
+
+  // Sheets left out belong to one layout; another layout starts with all of them.
+  const layout = grid && image
+    ? [image.url, grid.mode, grid.columns, grid.rows, grid.print.width, grid.print.height, grid.paper.width, grid.paper.height, grid.strip].join('|')
+    : '';
+  const [leftOut, setLeftOut] = useState<{ layout: string; numbers: ReadonlySet<number> }>({ layout: '', numbers: new Set() });
+  const excluded: ReadonlySet<number> = leftOut.layout === layout ? leftOut.numbers : new Set();
+  const chosen = grid && { ...grid, pieces: grid.pieces.filter((piece) => !excluded.has(piece.number)) };
+  const toggleSheet = (number: number) => {
+    setLeftOut((previous) => {
+      const numbers = new Set(previous.layout === layout ? previous.numbers : []);
+      if (!numbers.delete(number)) numbers.add(number);
+      return { layout, numbers };
+    });
+    setDownloaded('');
+  };
 
   // How far the chosen size is from the image's own proportions.
   const stretch = grid && image
@@ -116,8 +122,33 @@ export function ImageSplitterContent({
     : 0;
   const partialCount = grid?.pieces.filter((piece) => piece.isPartial).length ?? 0;
 
+  const summary = !grid ? '' : (grid.mode === 'auto'
+    ? [
+        plural(grid.pieces.length, 'sheet'),
+        `${grid.columns} across × ${grid.rows} down`,
+        `${paperName} ${orientation}`,
+        partialCount ? `${plural(partialCount, 'sheet')} with white margins` : '',
+      ]
+    : [
+        plural(grid.pieces.length, 'piece'),
+        `${grid.columns} across × ${grid.rows} down`,
+        `each ${formatLength(grid.pieces[0].size.width)} × ${formatLength(grid.pieces[0].size.height)}`,
+        `PDF ${plural(countPdfPages(chosen!), 'page')}`,
+      ]
+  ).concat(excluded.size ? `${excluded.size} left out` : '').filter(Boolean).join(' · ');
+
+  const viewer = useSheetViewer({
+    url: image?.url ?? '',
+    name: image?.file.name ?? '',
+    image: { width: image?.element.naturalWidth ?? 1, height: image?.element.naturalHeight ?? 1 },
+    grid,
+    excluded,
+    onToggle: toggleSheet,
+    numbered,
+  });
+
   const handleExport = async (kind: 'png' | 'pdf') => {
-    if (!image || !grid || exporting) return;
+    if (!image || !chosen?.pieces.length || exporting) return;
     setError('');
     setDownloaded('');
     setProgress(0);
@@ -126,8 +157,8 @@ export function ImageSplitterContent({
     try {
       const fileName = `${name}_split.${kind === 'png' ? 'zip' : 'pdf'}`;
       const output = kind === 'png'
-        ? await exportPngZip(image.element, grid, name, setProgress)
-        : await exportPdf(image.element, grid, setProgress);
+        ? await exportPngZip(image.element, chosen, name, setProgress, numbered)
+        : await exportPdf(image.element, chosen, setProgress, numbered);
       downloadBlob(output, fileName);
       setDownloaded(fileName);
     } catch (cause) {
@@ -138,15 +169,8 @@ export function ImageSplitterContent({
     }
   };
 
-  const TypeIcon = image?.file.type === 'image/png' ? PngFileIcon : JpgFileIcon;
-
   return (
-    <div className={styles.functionContent}>
-      <header className={styles.functionHeading}>
-        <h1 className={styles.functionTitle}>{tool.title}</h1>
-        <p className={styles.functionDescription}>{tool.description}</p>
-      </header>
-
+    <>
       <input
         ref={fileInput}
         className={styles.uploadInput}
@@ -160,177 +184,136 @@ export function ImageSplitterContent({
       />
 
       {!image ? (
-        <section
-          className={`${styles.filePanel} ${isDragging ? styles.filePanelDragging : ''}`}
-          aria-label="File upload area"
-          onDragEnter={(event) => {
-            event.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragOver={(event) => event.preventDefault()}
-          onDragLeave={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsDragging(false);
-          }}
-          onDrop={handleDrop}
-        >
-          <div className={styles.dropZone}>
-            <span className={styles.dropIcon} aria-hidden="true">
-              <JpgFileIcon size={26} />
-            </span>
-            <button type="button" className={styles.chooseFilesButton} onClick={() => fileInput.current?.click()}>
-              <FolderFileIcon size={18} />
-              Choose image
-            </button>
-            <p className={styles.dropHint}>or drag and drop a PNG, JPG or WebP here</p>
-          </div>
-          {error && <p className={styles.uploadError} role="alert">{error}</p>}
-        </section>
+        <UploadScreen
+          tool={tool}
+          otherTools={otherTools}
+          kind="image"
+          error={error}
+          onChoose={() => fileInput.current?.click()}
+          onFiles={selectFiles}
+        />
       ) : (
-        <div className={styles.uploadedWorkspace}>
-          <section className={`${styles.uploadedFilesPanel} ${styles.splitPreviewPanel}`} aria-label="Preview">
-            <div className={styles.homeFileRow}>
-              <span className={styles.dropIcon} aria-hidden="true"><TypeIcon size={24} /></span>
-              <div className={styles.homeFileText}>
-                <p className={styles.homeFileName} title={image.file.name}>{image.file.name}</p>
-                <p className={styles.homeFileMeta}>
-                  {image.element.naturalWidth} × {image.element.naturalHeight} px · {formatBytes(image.file.size)}
-                </p>
+        <EditorShell
+          back={<BackButton disabled={Boolean(exporting)} onClick={() => removeDialog.current?.showModal()} />}
+          heading={image.file.name}
+          meta={viewer.sheet ? `Sheet ${viewer.sheet} of ${grid!.pieces.length}` : `${image.element.naturalWidth} × ${image.element.naturalHeight} px · ${formatBytes(image.file.size)}`}
+          canvas={
+            viewer.canvas ?? (
+              <div className={styles.editorCenter}>
+                <p>Enter a size, rows and columns above zero, up to {MAX_PIECES} pieces.</p>
               </div>
-              <button type="button" className={styles.homeChangeButton} disabled={Boolean(exporting)} onClick={() => fileInput.current?.click()}>
-                Change image
+            )
+          }
+          footer={viewer.footer}
+          drawerTitle="Split settings"
+          summary={summary}
+          notice={error || (downloaded ? `Downloaded ${downloaded}` : '') || (chosen && !chosen.pieces.length ? 'Put at least one sheet back to download.' : '') || (stretch > 0.01 ? 'This size doesn’t match the image’s proportions, so the picture will be stretched.' : '')}
+          isError={Boolean(error)}
+          actions={
+            <>
+              <ProcessButton busy={exporting === 'pdf'} progress={progress} disabled={!chosen?.pieces.length || Boolean(exporting)} onClick={() => void handleExport('pdf')}>
+                Download PDF
+              </ProcessButton>
+              <button type="button" className={styles.qrSecondaryDownload} disabled={!chosen?.pieces.length || Boolean(exporting)} onClick={() => void handleExport('png')}>
+                {exporting === 'png' ? <LoaderCircle size={17} className={styles.loadingIcon} aria-hidden="true" /> : <Download size={17} aria-hidden="true" />}
+                {exporting === 'png' ? `Creating ZIP ${progress}%` : 'Download PNG (ZIP)'}
               </button>
-              <button type="button" className={styles.clearAction} disabled={Boolean(exporting)} aria-label="Remove image" onClick={() => { setImage(null); setError(''); }}>
-                <DeleteIcon size={16} />
-              </button>
+              <p className={styles.processNote}>Processed on your device · Print the PDF at 100% (actual size)</p>
+            </>
+          }
+        >
+          <div className={styles.modeSettings} onChange={() => setDownloaded('')} onClick={() => setDownloaded('')}>
+            <div className={styles.qrPair}>
+              <label className={styles.settingField}>Finished width<input type="number" min="0.01" step="any" value={width} onChange={(event) => setWidth(event.target.value)} /></label>
+              <label className={styles.settingField}>Finished height<input type="number" min="0.01" step="any" value={height} onChange={(event) => setHeight(event.target.value)} /></label>
+              <DropdownField
+                label="Unit"
+                value={unit}
+                onChange={(value) => setUnit(value as SizeUnit)}
+                options={[
+                  { value: 'm', label: 'Meters' },
+                  { value: 'cm', label: 'Centimeters' },
+                  { value: 'mm', label: 'Millimeters' },
+                  { value: 'px', label: 'Pixels' },
+                ]}
+              />
+              {unit === 'px' && (
+                <label className={styles.settingField}>DPI<input type="number" min="72" max="600" value={dpi} onChange={(event) => setDpi(event.target.value)} /></label>
+              )}
+            </div>
+            <div className={styles.splitPresets}>
+              <button type="button" className={styles.smallButton} onClick={() => { setUnit('m'); setWidth('2'); setHeight('1'); }}>2 × 1 m</button>
+              <button type="button" className={styles.smallButton} onClick={() => { setUnit('px'); setWidth(String(image.element.naturalWidth)); setHeight(String(image.element.naturalHeight)); }}>Use image size</button>
             </div>
 
-            <div
-              className={styles.splitPreview}
-              style={{ aspectRatio: grid ? `${grid.print.width} / ${grid.print.height}` : undefined }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- a local blob URL */}
-              <img src={image.url} alt={`Preview of ${image.file.name}`} />
-              {grid?.pieces.map((piece) => (
-                <span
-                  key={piece.number}
-                  className={`${styles.splitPiece} ${piece.isPartial ? styles.splitPiecePartial : ''}`}
-                  style={{
-                    left: `${(piece.source.x / image.element.naturalWidth) * 100}%`,
-                    top: `${(piece.source.y / image.element.naturalHeight) * 100}%`,
-                    width: `${(piece.source.width / image.element.naturalWidth) * 100}%`,
-                    height: `${(piece.source.height / image.element.naturalHeight) * 100}%`,
-                  }}
-                  aria-hidden="true"
-                >
-                  {grid.pieces.length <= 100 && <b>{piece.number}</b>}
-                </span>
-              ))}
-            </div>
-
-            <p className={styles.settingsHelp} role="status">
-              {grid
-                ? [
-                    plural(grid.pieces.length, 'piece'),
-                    `${plural(grid.columns, 'column')} × ${plural(grid.rows, 'row')}`,
-                    `first piece ${formatLength(grid.pieces[0].size.width)} × ${formatLength(grid.pieces[0].size.height)}`,
-                    `PDF ${plural(countPdfPages(grid), 'page')}`,
-                    partialCount === 1 ? '1 edge piece doesn’t fill a sheet' : partialCount ? `${partialCount} edge pieces don’t fill a sheet` : '',
-                  ].filter(Boolean).join(' · ')
-                : `Enter a size, rows and columns above zero, up to ${MAX_PIECES} pieces.`}
-            </p>
-            {stretch > 0.01 && (
-              <p className={styles.settingsHelp}>
-                This size doesn’t match the image’s proportions, so the picture will be stretched.
-              </p>
+            <DropdownField
+              label="Split method"
+              value={mode}
+              onChange={(value) => setMode(value as SplitMode)}
+              options={[
+                { value: 'auto', label: 'Fit to paper size' },
+                { value: 'manual', label: 'Set rows and columns' },
+              ]}
+            />
+            {mode === 'manual' && (
+              <div className={styles.qrPair}>
+                <label className={styles.settingField}>Rows<input type="number" min="1" step="1" value={rows} onChange={(event) => setRows(event.target.value)} /></label>
+                <label className={styles.settingField}>Columns<input type="number" min="1" step="1" value={columns} onChange={(event) => setColumns(event.target.value)} /></label>
+              </div>
             )}
-          </section>
-
-          <aside className={styles.settingsPanel} aria-label={`${tool.title} settings`}>
-            <div className={styles.settingsPanelInner} onChange={() => setDownloaded('')} onClick={() => setDownloaded('')}>
-              <h2 className={styles.settingsTitle}>{tool.title} settings</h2>
-              <div className={styles.modeSettings}>
-                <div className={styles.qrPair}>
-                  <label className={styles.settingField}>Finished width<input type="number" min="0.01" step="any" value={width} onChange={(event) => setWidth(event.target.value)} /></label>
-                  <label className={styles.settingField}>Finished height<input type="number" min="0.01" step="any" value={height} onChange={(event) => setHeight(event.target.value)} /></label>
-                  <DropdownField
-                    label="Unit"
-                    value={unit}
-                    onChange={(value) => setUnit(value as SizeUnit)}
-                    options={[
-                      { value: 'm', label: 'Meters' },
-                      { value: 'cm', label: 'Centimeters' },
-                      { value: 'mm', label: 'Millimeters' },
-                      { value: 'px', label: 'Pixels' },
-                    ]}
-                  />
-                  {unit === 'px' && (
-                    <label className={styles.settingField}>DPI<input type="number" min="72" max="600" value={dpi} onChange={(event) => setDpi(event.target.value)} /></label>
-                  )}
-                </div>
-                <div className={styles.splitPresets}>
-                  <button type="button" className={styles.homeChangeButton} onClick={() => { setUnit('m'); setWidth('2'); setHeight('1'); }}>2 × 1 m</button>
-                  <button type="button" className={styles.homeChangeButton} onClick={() => { setUnit('px'); setWidth(String(image.element.naturalWidth)); setHeight(String(image.element.naturalHeight)); }}>Use image size</button>
-                </div>
-
-                <DropdownField
-                  label="Split method"
-                  value={mode}
-                  onChange={(value) => setMode(value as SplitMode)}
-                  options={[
-                    { value: 'auto', label: 'Fit to paper size' },
-                    { value: 'manual', label: 'Set rows and columns' },
-                  ]}
-                />
-                {mode === 'manual' && (
-                  <div className={styles.qrPair}>
-                    <label className={styles.settingField}>Rows<input type="number" min="1" step="1" value={rows} onChange={(event) => setRows(event.target.value)} /></label>
-                    <label className={styles.settingField}>Columns<input type="number" min="1" step="1" value={columns} onChange={(event) => setColumns(event.target.value)} /></label>
-                  </div>
-                )}
-                <div className={styles.qrPair}>
-                  <DropdownField
-                    label="Paper size"
-                    value={paperName}
-                    onChange={(value) => setPaperName(value as PaperName)}
-                    options={Object.entries(PAPER_SIZES).map(([name, size]) => ({ value: name, label: `${name} · ${size.width} × ${size.height} mm` }))}
-                  />
-                  <DropdownField
-                    label="Orientation"
-                    value={orientation}
-                    onChange={(value) => setOrientation(value as Orientation)}
-                    options={[
-                      { value: 'portrait', label: 'Portrait' },
-                      { value: 'landscape', label: 'Landscape' },
-                    ]}
-                  />
-                </div>
-              </div>
+            <div className={styles.qrPair}>
+              <DropdownField
+                label="Paper size"
+                value={paperName}
+                onChange={(value) => setPaperName(value as PaperName)}
+                options={Object.entries(PAPER_SIZES).map(([name, size]) => ({ value: name, label: `${name} · ${size.width} × ${size.height} mm` }))}
+              />
+              <DropdownField
+                label="Orientation"
+                value={orientation}
+                onChange={(value) => setOrientation(value as Orientation)}
+                options={[
+                  { value: 'portrait', label: 'Portrait' },
+                  { value: 'landscape', label: 'Landscape' },
+                ]}
+              />
             </div>
-            {error && <p className={styles.uploadError} role="alert">{error}</p>}
-            <p className={styles.settingsHelp} role="status">{downloaded && `Downloaded ${downloaded}`}</p>
-            <button type="button" className={styles.processButton} disabled={!grid || Boolean(exporting)} onClick={() => void handleExport('pdf')}>
-              {exporting === 'pdf' ? <LoaderCircle size={17} className={styles.loadingIcon} aria-hidden="true" /> : <Download size={17} aria-hidden="true" />}
-              {exporting === 'pdf' ? `Creating PDF ${progress}%` : 'Download PDF'}
+          </div>
+          <div className={styles.settingsOptions}>
+            <label className={styles.settingsToggle}>
+              <input
+                type="checkbox"
+                checked={numbered}
+                onChange={(event) => {
+                  setNumbered(event.target.checked);
+                  setDownloaded('');
+                }}
+              />
+              <span className={styles.toggleTrack} aria-hidden="true"><span /></span>
+              <span className={styles.settingsOptionCopy}>
+                <strong>Sheet numbers</strong>
+                <small>In a {NUMBER_STRIP} mm white strip under each picture. Lay the row below over it.</small>
+              </span>
+            </label>
+          </div>
+          <div className={styles.splitPresets}>
+            <button type="button" className={styles.smallButton} disabled={Boolean(exporting)} onClick={() => fileInput.current?.click()}>
+              Change image
             </button>
-            <button type="button" className={`${styles.qrSecondaryDownload} ${styles.splitSecondary}`} disabled={!grid || Boolean(exporting)} onClick={() => void handleExport('png')}>
-              {exporting === 'png' ? <LoaderCircle size={17} className={styles.loadingIcon} aria-hidden="true" /> : <Download size={17} aria-hidden="true" />}
-              {exporting === 'png' ? `Creating ZIP ${progress}%` : 'Download PNG (ZIP)'}
-            </button>
-            <p className={styles.processNote}>Processed on your device · Print the PDF at 100% (actual size)</p>
-          </aside>
-        </div>
+          </div>
+        </EditorShell>
       )}
 
-      {!image && (
-        <nav className={styles.otherTools} aria-label="Other tools">
-          <span>Other tools:</span>
-          {otherTools.map(({ mode: otherMode, title }) => (
-            <Link href={{ pathname: '/page-function', query: { mode: otherMode } }} key={otherMode}>
-              {title}
-            </Link>
-          ))}
-        </nav>
-      )}
-    </div>
+      <ConfirmDialog
+        dialogRef={removeDialog}
+        title="Close this image?"
+        confirmLabel="Close image"
+        onConfirm={() => {
+          setImage(null);
+          setError('');
+          setDownloaded('');
+        }}
+      />
+    </>
   );
 }

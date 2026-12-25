@@ -20,8 +20,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Interface
 
 - Interface copy is in English. Keep the Thai fonts and Thai text support, including Thai numerals and Thai text in exported PDFs.
-- Content is at most 644px wide with 24px side padding. Exception: tools that use `styles.wideTool` in `app/page-function/page.tsx` are 900px, with files and settings side by side.
+- Content on every page is at most 900px wide with 24px side padding. Once a file is open, every tool is a full-screen editor (`EditorShell` in `app/page-function/editorParts.tsx`, page previews from `pageViewer.tsx`) with its settings and action in a drawer. QR Code Generator opens straight into it.
 - A change to something several pages share applies to all of them, unless the request says "this page" or names one. Then change only that page and say which others share it.
-- All primary actions share one style (the blue pill). When one changes, change the others with it.
+- All primary actions share one style (black with rounded corners, the `--color-action-*` tokens). When one changes, change the others with it.
 - The owner has repeatedly removed extra card boxes, divider lines and hover borders. Don't add new ones unasked.
+- Design tokens (colour, type, spacing, radius, shadow, motion) live in `app/tokens.css`, copied from the `w-components` project. Use them instead of literal values.
 - Icons the owner supplies as SVG go in `app/page/FileIcons.tsx`, drawn with `currentColor`.

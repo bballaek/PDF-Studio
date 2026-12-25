@@ -12,7 +12,6 @@ export interface CompressResult {
   compressedBytes: Uint8Array;
   originalSize: number;
   compressedSize: number;
-  savedPercent: number;
 }
 
 export async function compressPdfDocument({
@@ -96,15 +95,9 @@ export async function compressPdfDocument({
 
   const compressedBytes = await newDoc.save({ useObjectStreams: true });
   const compressedSize = compressedBytes.byteLength;
-  const savedPercent = Math.max(
-    0,
-    Math.round(((originalSize - compressedSize) / originalSize) * 100)
-  );
-
   return {
     compressedBytes,
     originalSize,
     compressedSize,
-    savedPercent,
   };
 }

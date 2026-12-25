@@ -5,6 +5,16 @@ const path = require('node:path');
 const { root } = require('./helpers.cjs');
 
 const css = fs.readFileSync(path.join(root, 'app/page/page.module.css'), 'utf8');
+const tokens = fs.readFileSync(path.join(root, 'app/tokens.css'), 'utf8');
+
+// Follows var() to the value declared in the light theme, which comes first.
+function resolve(value) {
+  return value.replace(/var\((--[\w-]+)\)/g, (_, name) => {
+    const declared = tokens.match(new RegExp(`${name}: ([^;]+);`));
+    assert.ok(declared, `${name} is not a token`);
+    return resolve(declared[1]);
+  });
+}
 
 // Relative luminance of an in-gamut oklch() colour.
 function luminance([l, c, h]) {
@@ -21,20 +31,18 @@ function gradientStops(selector) {
   assert.ok(rule, `${selector} rule not found`);
   const gradient = rule[1].match(/background: linear-gradient\((.*)\);/);
   assert.ok(gradient, `${selector} has no gradient`);
-  return [...gradient[1].matchAll(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)/g)].map((match) => match.slice(1).map(Number));
+  const stops = [...resolve(gradient[1]).matchAll(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)/g)].map((match) => match.slice(1).map(Number));
+  assert.equal(stops.length, 2, `${selector} gradient should have two oklch() stops`);
+  return stops;
 }
 
 test('both primary buttons use the same colours', () => {
   assert.deepEqual(gradientStops('.processButton'), gradientStops('.chooseFilesButton'));
 });
 
-test(
-  'white text on the primary button meets 4.5:1',
-  { todo: 'the blue matches a reference the owner chose; darkening it is their call' },
-  () => {
-    for (const stop of gradientStops('.chooseFilesButton')) {
-      const ratio = contrastWithWhite(stop);
-      assert.ok(ratio >= 4.5, `${ratio.toFixed(2)}:1`);
-    }
-  },
-);
+test('white text on the primary button meets 4.5:1', () => {
+  for (const stop of gradientStops('.chooseFilesButton')) {
+    const ratio = contrastWithWhite(stop);
+    assert.ok(ratio >= 4.5, `${ratio.toFixed(2)}:1`);
+  }
+});
