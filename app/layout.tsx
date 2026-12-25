@@ -34,8 +34,9 @@ const prompt = Prompt({
 });
 
 export const metadata: Metadata = {
-  title: "PDF Studio | All-in-one PDF tools",
+  title: "Toolbox | All-in-one PDF tools",
   description: "Number, merge, split, compress, watermark, and convert PDF files on your device.",
+  openGraph: { siteName: "Toolbox", type: "website" },
 };
 
 export default function RootLayout({

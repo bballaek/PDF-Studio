@@ -79,7 +79,7 @@ async function selectTool(searchParams: Props["searchParams"]) {
 
 export async function generateMetadata({ searchParams }: Props) {
   const { title, description } = await selectTool(searchParams);
-  return { title: `${title} | PDF Studio`, description };
+  return { title: `${title} | Toolbox`, description };
 }
 
 export default async function Page({ searchParams }: Props) {
