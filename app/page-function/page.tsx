@@ -89,7 +89,7 @@ export default async function Page({ searchParams }: Props) {
     .filter(({ mode }) => mode !== selectedMode)
     .map(({ mode, title }) => ({ mode, title }));
   return (
-    <div className={`${styles.site} min-h-screen`}>
+    <div className={styles.site}>
       <main className={`${styles.page} ${styles.functionPage}`}>
         <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
           <Link href="/page" className={styles.backLink} aria-label="Back to home" title="Back to home">

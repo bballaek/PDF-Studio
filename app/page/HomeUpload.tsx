@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Lock } from "lucide-react";
 import { formatBytes } from "@/lib/download";
 import { setPendingFiles } from "@/lib/pending-files";
@@ -12,11 +12,14 @@ import { DocFileIcon, FolderFileIcon, JpgFileIcon, PdfFileIcon, PngFileIcon } fr
 import type { Tool } from "./ToolCatalog";
 import styles from "./page.module.css";
 
-export function HomeUpload({ tools }: { tools: Tool[] }) {
+export function HomeUpload({ tools, children }: {
+  tools: Tool[];
+  /** Every tool, shown until a file narrows the choice. */
+  children: ReactNode;
+}) {
   const fileInput = useRef<HTMLInputElement>(null);
   const changeButton = useRef<HTMLButtonElement>(null);
   const [files, setFiles] = useState<File[]>([]);
-  const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState("");
   const hasFiles = files.length > 0;
   const isWord = hasFiles && isDocx(files[0]);
@@ -63,31 +66,18 @@ export function HomeUpload({ tools }: { tools: Tool[] }) {
 
   useWindowFileDrop(selectFiles);
 
-  const handleDrop = (event: DragEvent<HTMLElement>) => {
-    event.preventDefault();
-    setIsDragging(false);
-    selectFiles(Array.from(event.dataTransfer.files));
-  };
+  const privacy = (
+    <p className={`${styles.fileNote} ${styles.homeNote}`}>
+      <Lock size={14} aria-hidden="true" />
+      Your files stay on your device.
+    </p>
+  );
 
   const totalSize = files.reduce((total, file) => total + file.size, 0);
   const fileName = files.length > 1 ? `${files.length} PDF files` : files[0]?.name;
 
   return (
-    <section
-      className={`${styles.filePanel} ${styles.homeUpload} ${isDragging ? styles.filePanelDragging : ""}`}
-      aria-label="File upload area"
-      onDragEnter={(event) => {
-        event.preventDefault();
-        setIsDragging(true);
-      }}
-      onDragOver={(event) => event.preventDefault()}
-      onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setIsDragging(false);
-        }
-      }}
-      onDrop={handleDrop}
-    >
+    <section aria-label="Choose a file">
       <input
         ref={fileInput}
         className={styles.uploadInput}
@@ -103,26 +93,18 @@ export function HomeUpload({ tools }: { tools: Tool[] }) {
       />
 
       {!hasFiles ? (
-        <div className={styles.dropZone}>
-          {/* The kinds of file the drop zone takes, fanned with PDF in front. */}
-          <span className={styles.iconStack} aria-hidden="true">
-            <DocFileIcon size={34} />
-            <PdfFileIcon size={46} />
-            <JpgFileIcon size={34} />
-          </span>
-          <h2 className={styles.homeDropTitle}>Drop a file, then choose what to do</h2>
-          <p className={styles.dropHint}>
-            Drop a PDF, Word (.docx) or image file, or several PDFs to merge them.
-          </p>
-          <button
-            type="button"
-            className={styles.chooseFilesButton}
-            onClick={() => fileInput.current?.click()}
-          >
-            <FolderFileIcon size={18} />
-            Choose file
-          </button>
-        </div>
+        <>
+          {/* A file can be dropped anywhere on the page. */}
+          <div className={styles.homeOpen}>
+            <button type="button" className={`${styles.chooseFilesButton} ${styles.heroButton}`} onClick={() => fileInput.current?.click()}>
+              <FolderFileIcon size={20} />
+              Open a file
+            </button>
+          </div>
+          {privacy}
+          {error && <p className={styles.uploadError} role="alert">{error}</p>}
+          {children}
+        </>
       ) : (
         <div className={styles.homeResult}>
           <div className={styles.homeFileRow}>
@@ -174,11 +156,8 @@ export function HomeUpload({ tools }: { tools: Tool[] }) {
         </div>
       )}
 
-      <p className={`${styles.fileNote} ${styles.homeNote}`}>
-        <Lock size={14} aria-hidden="true" />
-        Your files stay on your device. Nothing is uploaded.
-      </p>
-      {error && <p className={styles.uploadError} role="alert">{error}</p>}
+      {hasFiles && error && <p className={styles.uploadError} role="alert">{error}</p>}
+      {hasFiles && privacy}
     </section>
   );
 }

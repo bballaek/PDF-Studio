@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Anuphan, Inter, Sarabun, Prompt } from "next/font/google";
+import { Anuphan, Nunito, Sarabun, Prompt } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
+// Latin text is rounded: SF Pro Rounded where it is installed, Nunito elsewhere.
+const nunito = Nunito({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-nunito",
   display: "swap",
 });
 
@@ -45,13 +46,16 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${anuphan.variable} ${sarabun.variable} ${prompt.variable} h-full antialiased`}
+      className={`${nunito.variable} ${anuphan.variable} ${sarabun.variable} ${prompt.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans bg-background text-foreground">
         <div className="flex-1 flex flex-col">{children}</div>
-        <footer className="py-5 text-center text-xs text-ink-secondary">
+        <footer className="py-5 text-center text-base text-ink-secondary">
           <p className="font-medium tracking-wide">
-            © 2026 Aekkarat W. All rights reserved.
+            Crafted tools by Aekkarat W.{" "}
+            <a className="underline underline-offset-2" href="https://aekkarat.com" target="_blank" rel="noreferrer">
+              aekkarat.com
+            </a>
           </p>
         </footer>
       </body>

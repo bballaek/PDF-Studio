@@ -8,10 +8,11 @@ import { getPdfJs } from '@/lib/pdfjs-worker';
 import { takePendingFiles } from '@/lib/pending-files';
 import { FolderFileIcon } from '../page/FileIcons';
 import { useWindowFileDrop } from '../useWindowFileDrop';
+import { ToolArt } from '../page/HeroArt';
 import styles from '../page/page.module.css';
 
 export type EditorProps = {
-  tool: { title: string; description: string };
+  tool: { mode: AppMode; title: string; description: string };
   otherTools: { mode: AppMode; title: string }[];
 };
 
@@ -51,6 +52,7 @@ export function UploadScreen({ tool, otherTools, isLoading = false, error, onCho
       </Link>
 
       <div className={styles.uploadCenter}>
+        <ToolArt mode={tool.mode} />
         <header className={styles.functionHeading}>
           <h1 className={styles.functionTitle}>{tool.title}</h1>
           <p className={styles.functionDescription}>{tool.description}</p>

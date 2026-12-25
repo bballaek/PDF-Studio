@@ -5,13 +5,6 @@
   flex-direction: column;
 }
 
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: var(--spacing-5);
-}
-
 .page {
   min-height: 70vh;
   flex: 1;
@@ -25,100 +18,6 @@
   letter-spacing: var(--type-body-tracking);
 }
 
-.content {
-  min-width: 0;
-}
-
-.categoryMenu {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-2);
-}
-
-.categoryButton {
-  min-height: 2.5rem;
-  padding: 0.375rem 0.625rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-full);
-  background: var(--color-secondary);
-  color: var(--color-text-paragraph);
-  font: inherit;
-  font-size: var(--type-ui-size);
-  line-height: var(--type-ui-line-height);
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    color var(--duration-fast) var(--ease-standard),
-    background-color var(--duration-fast) var(--ease-standard),
-    border-color var(--duration-fast) var(--ease-standard);
-}
-
-.categoryButton:hover {
-  background: var(--color-gray-400);
-  color: var(--color-text);
-}
-
-.categoryButton:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
-}
-
-.categorySelected,
-.categorySelected:hover {
-  border-color: oklch(0.883 0.061 247.009);
-  background: oklch(0.958 0.021 245.851);
-  color: oklch(0.511 0.14 251.1);
-}
-
-.title {
-  margin: 0;
-  color: var(--color-text);
-  font-size: clamp(1.75rem, 3vw, 2.25rem);
-  line-height: 1.25;
-  font-weight: var(--type-heading-1-weight);
-  letter-spacing: var(--type-heading-1-tracking);
-}
-
-.description {
-  max-width: 68ch;
-  margin: var(--spacing-2) 0 0;
-  color: var(--color-text-paragraph);
-  font-size: clamp(1rem, 1.4vw, 1.25rem);
-  line-height: 1.55;
-  font-weight: var(--type-body-large-weight);
-}
-
-.toolGrid {
-  display: grid;
-  /* Two columns while each card keeps at least 16rem, otherwise one. */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-  gap: var(--spacing-4);
-}
-
-.toolCard {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  padding: var(--spacing-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-xs);
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.toolCard:focus-visible {
-  outline: 3px solid var(--color-ring);
-  outline-offset: 3px;
-}
-
-.cardTop {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
 .iconBox {
   display: inline-grid;
   width: 3.25rem;
@@ -129,39 +28,6 @@
   background: linear-gradient(145deg, oklch(0.314 0.009 276.849), oklch(0.196 0.006 271.088));
   color: oklch(1 0 0);
   box-shadow: var(--shadow-sm);
-}
-
-.toolTitle {
-  margin: var(--spacing-4) 0 0;
-  color: var(--color-text);
-  font-size: 1.125rem;
-  line-height: 1.35;
-  font-weight: 600;
-}
-
-.toolDescription {
-  margin: var(--spacing-1) 0 0;
-  color: var(--color-text-paragraph);
-  font-size: var(--type-ui-size);
-  line-height: var(--type-ui-line-height);
-}
-
-.cardArrow {
-  flex: 0 0 auto;
-  color: var(--color-text-muted);
-  transition: transform var(--duration-normal) var(--ease-standard);
-}
-
-:global([dir="rtl"]) .cardArrow {
-  transform: scaleX(-1);
-}
-
-.toolCard:hover .cardArrow {
-  transform: translateX(4px);
-}
-
-:global([dir="rtl"]) .toolCard:hover .cardArrow {
-  transform: translateX(-4px) scaleX(-1);
 }
 
 .deleteModal {
@@ -301,29 +167,6 @@
   text-wrap: pretty;
 }
 
-.filePanel {
-  width: 100%;
-  padding: 6px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-2xl);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-}
-
-.dropZone {
-  display: flex;
-  min-height: clamp(12rem, 20vw, 16rem);
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-3);
-  padding: clamp(var(--spacing-4), 2.5vw, var(--spacing-6));
-  border: 2px dashed var(--color-gray-500);
-  border-radius: var(--radius-xl);
-  background: var(--color-gray-background);
-  text-align: center;
-}
-
 .dropIcon {
   display: grid;
   width: 3rem;
@@ -344,7 +187,7 @@
   gap: 0.625rem;
   padding-inline: 1.25rem;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-full);
   background: linear-gradient(180deg, var(--color-action-from), var(--color-action-to));
   color: var(--color-action-foreground);
   font: inherit;
@@ -448,11 +291,6 @@
     margin-block-start: var(--spacing-4);
   }
 
-  .dropZone {
-    min-height: 11rem;
-    padding: var(--spacing-4) var(--spacing-3);
-  }
-
   .otherTools {
     margin-block-start: var(--spacing-8);
   }
@@ -460,11 +298,6 @@
 
 .uploadInput {
   display: none;
-}
-
-.filePanelDragging .dropZone {
-  border-color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 5%, var(--color-gray-background));
 }
 
 .loadingIcon {
@@ -1069,7 +902,7 @@
   gap: var(--spacing-2);
   padding-inline: var(--spacing-4);
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-full);
   background: linear-gradient(180deg, var(--color-action-from), var(--color-action-to));
   color: var(--color-action-foreground);
   font: inherit;
@@ -1122,35 +955,18 @@
   }
 }
 
-/* Home: drop a file, then pick a tool */
-.homeHeading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-block: var(--spacing-4) var(--spacing-6);
-  text-align: center;
-}
-
 .homePage {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
   padding-inline: 24px;
 }
 
 .homeContent {
   width: 100%;
   max-width: 900px;
-  margin-inline: auto;
-}
-
-.homeUpload {
-  margin-bottom: var(--spacing-12);
-}
-
-.homeDropTitle {
-  margin: 0;
-  color: var(--color-text);
-  font-size: var(--type-heading-6-size);
-  line-height: var(--type-heading-6-line-height);
-  font-weight: 600;
+  /* Centred in whatever height the footer leaves. */
+  margin: auto;
 }
 
 .homeNote {
@@ -1271,33 +1087,6 @@
   flex: 0 0 auto;
 }
 
-.iconStack {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-primary);
-}
-
-/* The side icons tuck under the middle one and fade back, with no tile behind. */
-.iconStack > svg:not(:nth-child(2)) {
-  color: color-mix(in oklab, var(--color-primary) 45%, var(--color-surface));
-}
-
-.iconStack > svg:first-child {
-  margin-inline-end: -0.5rem;
-  transform: translateY(0.375rem) rotate(-14deg);
-}
-
-.iconStack > svg:nth-child(2) {
-  position: relative;
-  z-index: 1;
-}
-
-.iconStack > svg:last-child {
-  margin-inline-start: -0.5rem;
-  transform: translateY(0.375rem) rotate(14deg);
-}
-
 .backLink {
   display: inline-flex;
   width: 2.25rem;
@@ -1394,88 +1183,6 @@
   gap: var(--spacing-2);
 }
 
-/* Home search */
-.toolSearch {
-  display: flex;
-  min-height: 3rem;
-  align-items: center;
-  gap: var(--spacing-3);
-  margin-bottom: var(--spacing-4);
-  padding-inline: var(--spacing-4) var(--spacing-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  box-shadow: var(--shadow-xs);
-}
-
-.toolSearch:focus-within {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
-}
-
-.toolSearch svg {
-  flex: 0 0 auto;
-}
-
-.toolSearch input {
-  min-width: 0;
-  flex: 1;
-  align-self: stretch;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-}
-
-/* The clear button below replaces the browser's own. */
-.toolSearch input::-webkit-search-cancel-button {
-  appearance: none;
-}
-
-.toolSearch button {
-  display: grid;
-  width: 2.25rem;
-  height: 2.25rem;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-.toolSearch button:hover {
-  background: var(--color-secondary);
-  color: var(--color-text);
-}
-
-.toolSearch button:focus-visible {
-  outline: 2px solid var(--color-ring);
-}
-
-.searchEmpty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-3);
-  padding-block: var(--spacing-8);
-  color: var(--color-text-muted);
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.searchEmpty p {
-  margin: 0;
-}
-
-/* Class display rules would otherwise override the hidden attribute. */
-.categoryMenu[hidden] {
-  display: none;
-}
-
 .srOnly {
   position: absolute;
   width: 1px;
@@ -1483,50 +1190,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-/* Home highlights */
-.highlights {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0 0 var(--spacing-12);
-  padding: 0;
-  list-style: none;
-}
-
-.highlights li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-inline: var(--spacing-5);
-  text-align: center;
-}
-
-.highlights li + li {
-  border-inline-start: 1px solid var(--color-border);
-}
-
-.highlights h2 {
-  margin: var(--spacing-3) 0 0;
-  color: var(--color-text);
-  font-size: var(--type-body-size);
-  line-height: 1.4;
-  font-weight: 600;
-}
-
-.highlights p {
-  margin: var(--spacing-1) 0 0;
-  color: var(--color-text-paragraph);
-  font-size: var(--type-ui-size);
-  line-height: var(--type-ui-line-height);
-  text-wrap: balance;
-}
-
-@media (max-width: 560px) {
-  /* Still three columns on phones, with less side padding in each. */
-  .highlights li {
-    padding-inline: var(--spacing-2);
-  }
 }
 
 /* Settings grouped by space and a heading: no boxes or divider lines. */
@@ -1838,49 +1501,8 @@
     vertical-align: -0.125em;
   }
 
-  .highlights {
-    margin-bottom: var(--spacing-8);
-  }
-
   /* Tool cards become rows, so more tools fit on a screen. */
-  .toolGrid {
-    gap: var(--spacing-3);
-  }
 
-  .toolCard {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-content: center;
-    column-gap: var(--spacing-3);
-    padding: var(--spacing-3);
-  }
-
-  .cardTop {
-    display: contents;
-  }
-
-  .toolCard .iconBox {
-    grid-area: 1 / 1 / span 2;
-    align-self: center;
-    width: 2.75rem;
-    height: 2.75rem;
-  }
-
-  .toolCard .cardArrow {
-    grid-area: 1 / 3 / span 2;
-    align-self: center;
-  }
-
-  .toolTitle {
-    grid-area: 1 / 2;
-    margin: 0;
-    font-size: 1rem;
-  }
-
-  .toolDescription {
-    grid-area: 2 / 2;
-    margin: 0;
-  }
 }
 
 /* ---- Split PDF ---- */
@@ -2531,7 +2153,7 @@
 /* Before a file is chosen: the whole window takes a drop. */
 .uploadScreen {
   display: flex;
-  min-height: 100dvh;
+  flex: 1;
   flex-direction: column;
   align-items: center;
   padding-block: var(--spacing-16) var(--spacing-6);
@@ -2545,6 +2167,10 @@
 .functionPage:has(.uploadScreen) {
   position: relative;
   padding-block: 0;
+  /* Fills what the footer leaves, so both show without scrolling. */
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
 }
 
 .functionPage:has(.uploadScreen) .breadcrumb {
@@ -2730,4 +2356,185 @@
 
 .pageThumb > .sheet {
   box-shadow: var(--shadow-sm);
+}
+
+/* Home: a headline, one button, a picture of the tools, then the tools. */
+.heroTitle {
+  margin: 0 0 var(--spacing-6);
+  color: var(--color-text);
+  font-size: clamp(2rem, 5.5vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.homeOpen {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--spacing-3);
+}
+
+.homeOpen .heroButton {
+  min-height: 3.5rem;
+  padding-inline: var(--spacing-8);
+  font-size: 1.125rem;
+}
+
+.moreTool:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+.moreTools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.moreTool {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding-inline: var(--spacing-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-secondary);
+  color: var(--color-text);
+  font-size: var(--type-ui-size);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--duration-normal) var(--ease-standard);
+}
+
+.moreTool:hover {
+  background: var(--color-gray-400);
+}
+
+.heroArt {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 30vh;
+  margin: var(--spacing-6) 0;
+  stroke-linejoin: round;
+}
+
+.heroArt polygon {
+  stroke: var(--color-text);
+  stroke-width: 1.4;
+}
+
+.artPaper .artTop { fill: var(--color-surface); }
+.artPaper .artLeft { fill: var(--color-secondary); }
+.artPaper .artRight { fill: var(--color-gray-400); }
+.heroArt .artBase polygon { stroke: var(--color-gray-400); }
+.artBase .artTop { fill: var(--color-gray-background); }
+.artBase .artLeft { fill: var(--color-secondary); }
+.artBase .artRight { fill: var(--color-gray-400); }
+.artAccent .artTop { fill: var(--color-primary); }
+.artAccent .artLeft { fill: color-mix(in oklab, var(--color-primary) 72%, black); }
+.artAccent .artRight { fill: color-mix(in oklab, var(--color-primary) 55%, black); }
+.artLine { fill: var(--color-gray-400); }
+.artInk { fill: var(--color-text); }
+.artOnAccent { fill: var(--color-surface); }
+.artDot,
+.artBadge { fill: var(--color-primary); }
+
+.artNumber,
+.artLetter,
+.artStamp {
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.artNumber { fill: var(--color-surface); font-size: 12px; }
+.artLetter { fill: var(--color-surface); font-size: 19px; }
+.artStamp { fill: var(--color-primary); font-size: 15px; letter-spacing: 0.08em; }
+
+.artArrow,
+.artCut {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+
+.artCut { stroke-dasharray: 6 6; stroke-width: 2; }
+
+.artMove {
+  transition: transform var(--duration-slow) var(--ease-standard);
+}
+
+.artScene:hover .artMove {
+  transform: translate(var(--move));
+}
+
+/* The tiles take turns; a pointer on the picture takes over from them. */
+.artAuto .artMove {
+  animation: artTurn var(--cycle) var(--ease-standard) var(--delay) infinite;
+}
+
+.artAuto:hover .artMove {
+  animation: none;
+}
+
+/* The tile having its turn, or under the pointer, stands on green. It fades a
+   second base in: blending the fills themselves flashed black. */
+.artLit {
+  opacity: 0;
+  transition: opacity var(--duration-slow) var(--ease-standard);
+}
+
+.heroArt .artLit polygon { stroke: color-mix(in oklab, var(--color-success) 48%, var(--color-surface)); }
+.artLit .artTop { fill: color-mix(in oklab, var(--color-success) 22%, var(--color-surface)); }
+.artLit .artLeft { fill: color-mix(in oklab, var(--color-success) 34%, var(--color-surface)); }
+.artLit .artRight { fill: color-mix(in oklab, var(--color-success) 48%, var(--color-surface)); }
+
+.artScene:hover .artLit {
+  opacity: 1;
+}
+
+.artAuto .artLit {
+  animation: artGlow var(--cycle) var(--ease-standard) var(--delay) infinite;
+}
+
+.artAuto:hover .artLit {
+  animation: none;
+}
+
+@keyframes artGlow {
+  0%, 11%, 100% {
+    opacity: 0;
+  }
+
+  3.5%, 8% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .artMove {
+    transition: none;
+  }
+
+  .artAuto .artMove,
+  .artAuto .artLit {
+    animation: none;
+  }
+
+  .artScene:hover .artMove {
+    transform: none;
+  }
+}
+
+.heroArt.toolArt {
+  width: min(15rem, 70vw);
+  max-height: 24vh;
+  margin: 0;
 }

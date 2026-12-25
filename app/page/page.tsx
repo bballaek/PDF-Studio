@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function Page() {
   return (
-    <div className={`${styles.site} min-h-screen`}>
+    <div className={styles.site}>
       <ToolCatalog />
     </div>
   );
