@@ -19,7 +19,9 @@ import {
   type WifiDetails,
 } from '@/lib/qr-code';
 import { DeleteIcon } from '../page/FileIcons';
-import { ColorField, downloadBlob, DropdownField } from './FunctionPageContent';
+import { downloadBlob } from '@/lib/download';
+import { useWindowFileDrop } from '../useWindowFileDrop';
+import { ColorField, DropdownField } from './fields';
 import styles from '../page/page.module.css';
 
 type QrType = 'link' | 'wifi' | 'contact';
@@ -56,6 +58,8 @@ export function QrCodeContent({
   const [pngSize, setPngSize] = useState('1024');
   const [logo, setLogo] = useState<{ name: string; dataUrl: string } | null>(null);
   const [error, setError] = useState('');
+  // A stray drop would replace the page and lose what was typed.
+  useWindowFileDrop(() => {});
 
   let text = '';
   if (type === 'link') text = link.trim();

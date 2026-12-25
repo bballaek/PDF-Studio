@@ -87,14 +87,6 @@ export type AppMode = 'numbering' | 'merge' | 'split' | 'compress' | 'compressdo
 
 export type CompressionLevel = 'basic' | 'medium' | 'small';
 
-export interface MergePdfItem {
-  id: string;
-  name: string;
-  size: number;
-  pageCount: number;
-  bytes: ArrayBuffer;
-}
-
 export type WatermarkPattern = 'diagonal' | 'horizontal' | 'grid';
 export type WatermarkScope = 'all' | 'even' | 'odd' | 'custom';
 

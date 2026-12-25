@@ -1,17 +1,29 @@
 import { PDFDocument } from 'pdf-lib';
-import { MergePdfItem } from './types';
 import { EncryptedPdfError, loadEditablePdf } from './pdf-load';
 
-export async function mergePdfDocuments(items: MergePdfItem[]): Promise<Uint8Array> {
+// With a fallback title, the first file's title, author and keywords are kept.
+export async function mergePdfDocuments(
+  items: { name: string; bytes: ArrayBuffer }[],
+  keepInfoWithTitle?: string,
+): Promise<Uint8Array> {
   if (items.length === 0) {
     throw new Error('Choose at least 1 PDF file to merge');
   }
 
   const mergedDoc = await PDFDocument.create();
 
-  for (const item of items) {
+  for (const [index, item] of items.entries()) {
     try {
       const srcDoc = await loadEditablePdf(item.bytes, item.name);
+      if (index === 0 && keepInfoWithTitle !== undefined) {
+        mergedDoc.setTitle(srcDoc.getTitle() || keepInfoWithTitle);
+        const author = srcDoc.getAuthor();
+        if (author) mergedDoc.setAuthor(author);
+        const subject = srcDoc.getSubject();
+        if (subject) mergedDoc.setSubject(subject);
+        const keywords = srcDoc.getKeywords();
+        if (keywords) mergedDoc.setKeywords(keywords.split(/[ ,]+/).filter(Boolean));
+      }
       const copiedPages = await mergedDoc.copyPages(srcDoc, srcDoc.getPageIndices());
       for (const page of copiedPages) {
         mergedDoc.addPage(page);

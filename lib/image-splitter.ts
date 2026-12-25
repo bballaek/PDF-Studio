@@ -1,6 +1,4 @@
 // Ported from https://github.com/bballaek/splitter. All physical sizes are in mm.
-import JSZip from 'jszip';
-import { PDFDocument } from 'pdf-lib';
 
 export const PAPER_SIZES = {
   A3: { width: 297, height: 420 },
@@ -158,6 +156,7 @@ export async function exportPngZip(
   name: string,
   onProgress: (percent: number) => void,
 ) {
+  const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   const folder = zip.folder(name)!;
   for (const [index, piece] of grid.pieces.entries()) {
@@ -172,6 +171,7 @@ export async function exportPdf(
   grid: SplitGrid,
   onProgress: (percent: number) => void,
 ) {
+  const { PDFDocument } = await import('pdf-lib');
   const document = await PDFDocument.create();
   const pages = pdfPages(grid);
   const sheet = { width: grid.paper.width * POINTS_PER_MM, height: grid.paper.height * POINTS_PER_MM };

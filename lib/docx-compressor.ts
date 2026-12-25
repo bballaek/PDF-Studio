@@ -1,4 +1,4 @@
-import JSZip from 'jszip';
+import type JSZip from 'jszip';
 import type { CompressionLevel } from '@/lib/types';
 
 // A .docx is a zip. Most of its weight is usually the images in word/media, so
@@ -70,9 +70,10 @@ export async function compressDocx({
   level: CompressionLevel;
   onProgress?: (percent: number) => void;
 }) {
+  const { default: Zip } = await import('jszip');
   let zip: JSZip;
   try {
-    zip = await JSZip.loadAsync(docxBytes);
+    zip = await Zip.loadAsync(docxBytes);
   } catch {
     throw new Error('Couldn’t open this file. It may be damaged or password-protected.');
   }

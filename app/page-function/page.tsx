@@ -40,7 +40,7 @@ const tools: {
     title: "Compress PDF",
     description: "Reduce PDF file size for easier storage and sharing.",
     introduction: "Pick the compression level that suits your document.",
-    benefits: ["Choose a compression level", "Keep content easy to read", "Check the file size before exporting"],
+    benefits: ["Choose a compression level", "Keep content easy to read", "Downloads only if the file gets smaller"],
   },
   {
     mode: "compressdoc",
@@ -54,7 +54,7 @@ const tools: {
     title: "Add Watermark",
     description: "Add a text watermark to your PDF pages.",
     introduction: "Set the watermark text, style, and position before applying it.",
-    benefits: ["Customize watermark text and style", "Choose which pages to watermark", "See the position on a document preview"],
+    benefits: ["Customize watermark text and style", "Choose which pages to watermark", "Set position, opacity and color"],
   },
   {
     mode: "pdf2jpg",
@@ -83,19 +83,25 @@ function isAppMode(mode: string | undefined): mode is AppMode {
   return tools.some((tool) => tool.mode === mode);
 }
 
-export const metadata = {
-  title: "Workspace | PDF Studio",
+type Props = {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default async function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}) {
+async function selectTool(searchParams: Props["searchParams"]) {
   const params = await searchParams;
   const requestedMode = Array.isArray(params.mode) ? params.mode[0] : params.mode;
   const selectedMode = isAppMode(requestedMode) ? requestedMode : "numbering";
-  const tool = tools.find(({ mode }) => mode === selectedMode)!;
+  return tools.find(({ mode }) => mode === selectedMode)!;
+}
+
+export async function generateMetadata({ searchParams }: Props) {
+  const { title, description } = await selectTool(searchParams);
+  return { title: `${title} | PDF Studio`, description };
+}
+
+export default async function Page({ searchParams }: Props) {
+  const tool = await selectTool(searchParams);
+  const selectedMode = tool.mode;
   const otherTools = tools
     .filter(({ mode }) => mode !== selectedMode)
     .map(({ mode, title }) => ({ mode, title }));
@@ -124,6 +130,7 @@ export default async function Page({
           />
         ) : (
           <FunctionPageContent
+            key={selectedMode}
             tool={{
               mode: tool.mode,
               title: tool.title,

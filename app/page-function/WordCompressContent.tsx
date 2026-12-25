@@ -8,7 +8,9 @@ import { compressDocx } from '@/lib/docx-compressor';
 import { takePendingFiles } from '@/lib/pending-files';
 import { isDocx, isLegacyDoc, LEGACY_DOC_MESSAGE, WORD_ACCEPT } from '@/lib/word-files';
 import { DeleteIcon, DocFileIcon, FolderFileIcon } from '../page/FileIcons';
-import { downloadBlob, DropdownField, formatBytes } from './FunctionPageContent';
+import { downloadBlob, formatBytes } from '@/lib/download';
+import { useWindowFileDrop } from '../useWindowFileDrop';
+import { DropdownField } from './fields';
 import styles from '../page/page.module.css';
 
 export function WordCompressContent({
@@ -38,6 +40,8 @@ export function WordCompressContent({
     setError('');
     setResult('');
   };
+
+  useWindowFileDrop(selectFiles);
 
   // Load a file that was dropped on the home page.
   useEffect(() => {

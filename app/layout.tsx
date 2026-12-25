@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Anuphan, Geist_Mono, Sarabun, Prompt } from "next/font/google";
+import { Anuphan, Sarabun, Prompt } from "next/font/google";
 import "allo-font";
 import "./globals.css";
 
@@ -10,11 +10,13 @@ const anuphan = Anuphan({
   display: "swap",
 });
 
+// Sarabun and Prompt are only fallbacks, so they download if a glyph needs them.
 const sarabun = Sarabun({
   weight: ["300", "400", "500", "600", "700"],
   subsets: ["thai", "latin"],
   variable: "--font-sarabun",
   display: "swap",
+  preload: false,
 });
 
 const prompt = Prompt({
@@ -22,12 +24,7 @@ const prompt = Prompt({
   subsets: ["thai", "latin"],
   variable: "--font-prompt",
   display: "swap",
-});
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -52,7 +49,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${anuphan.variable} ${sarabun.variable} ${prompt.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${anuphan.variable} ${sarabun.variable} ${prompt.variable} h-full antialiased`}
     >
       <head>
         <link rel="icon" href="/favicon.ico" sizes="any" />

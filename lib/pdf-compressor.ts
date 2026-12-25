@@ -92,6 +92,8 @@ export async function compressPdfDocument({
     }
   }
 
+  await loadingTask.destroy();
+
   const compressedBytes = await newDoc.save({ useObjectStreams: true });
   const compressedSize = compressedBytes.byteLength;
   const savedPercent = Math.max(

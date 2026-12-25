@@ -2,27 +2,22 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import JSZip from 'jszip';
-import { PDFDocument } from 'pdf-lib';
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   Check,
-  ChevronDown,
   FilePlus2,
   FileText,
   GripVertical,
   LoaderCircle,
 } from 'lucide-react';
 import type { AppMode } from '@/lib/types';
-import type { CompressionLevel, GlobalStyleSettings, MergePdfItem, NumberFormatType, PageRangeRule, PositionSettings, WatermarkSettings } from '@/lib/types';
+import type { CompressionLevel, GlobalStyleSettings, NumberFormatType, PageRangeRule, PositionSettings, WatermarkSettings } from '@/lib/types';
 import { getPdfJs } from '@/lib/pdfjs-worker';
 import { PRESET_FONTS } from '@/lib/font-manager';
-import { processPdfDocument } from '@/lib/pdf-processor';
-import { mergePdfDocuments } from '@/lib/pdf-merger';
-import { extractSelectedPages, splitByRanges, splitPdfAllPages } from '@/lib/pdf-splitter';
-import { compressPdfDocument } from '@/lib/pdf-compressor';
-import { applyWatermarkToPdf } from '@/lib/pdf-watermark';
 import { takePendingFiles } from '@/lib/pending-files';
+import { downloadBlob, formatBytes } from '@/lib/download';
+import { useWindowFileDrop } from '../useWindowFileDrop';
+import { ColorField, DropdownField } from './fields';
 import { DeleteIcon, FolderFileIcon, PdfFileIcon } from '../page/FileIcons';
 import styles from '../page/page.module.css';
 
@@ -51,49 +46,44 @@ type DeleteRequest = { type: 'all' } | { type: 'single'; file: UploadedPdf };
 
 type ToolSettings = Record<string, string | boolean>;
 
-export function formatBytes(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
+let nextFileId = 0;
 
-async function inspectPdf(file: File, index: number, bytes: ArrayBuffer): Promise<UploadedPdf> {
-  const pdfjs = await getPdfJs();
-  const loadingTask = pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) });
-  const doc = await loadingTask.promise;
+// Never throws: a file we can't read still gets a card, without a preview.
+async function inspectPdf(file: File, bytes: ArrayBuffer): Promise<UploadedPdf> {
+  const result: UploadedPdf = {
+    id: `pdf-${nextFileId++}`,
+    name: file.name,
+    size: file.size,
+    pages: null,
+    preview: null,
+    previewWidth: null,
+    previewHeight: null,
+    bytes,
+  };
 
   try {
-    const page = await doc.getPage(1);
-    const viewport = page.getViewport({ scale: 0.8 });
-    const canvas = document.createElement('canvas');
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-    await page.render({ canvas, viewport }).promise;
-
-    return {
-      id: `${file.name}-${file.lastModified}-${index}`,
-      name: file.name,
-      size: file.size,
-      pages: doc.numPages,
-      preview: canvas.toDataURL('image/jpeg', 0.82),
-      previewWidth: canvas.width,
-      previewHeight: canvas.height,
-      bytes,
-    };
-  } finally {
-    await loadingTask.destroy();
+    const pdfjs = await getPdfJs();
+    const loadingTask = pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) });
+    try {
+      const doc = await loadingTask.promise;
+      result.pages = doc.numPages;
+      const page = await doc.getPage(1);
+      const viewport = page.getViewport({ scale: 0.8 });
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvas, viewport }).promise;
+      result.preview = canvas.toDataURL('image/jpeg', 0.82);
+      result.previewWidth = canvas.width;
+      result.previewHeight = canvas.height;
+    } finally {
+      await loadingTask.destroy();
+    }
+  } catch (cause) {
+    console.warn(`Could not render PDF preview for ${file.name}:`, cause);
   }
-}
 
-export function downloadBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return result;
 }
 
 function plural(count: number, word: string) {
@@ -142,6 +132,7 @@ export function FunctionPageContent({
   const [deleteRequest, setDeleteRequest] = useState<DeleteRequest | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [downloaded, setDownloaded] = useState('');
   const [settings, setSettings] = useState<ToolSettings>({
     numberPosition: 'bottom-center',
     numberFormat: 'arabic',
@@ -178,6 +169,7 @@ export function FunctionPageContent({
   }, [deleteRequest]);
 
   const addFiles = async (incomingFiles: File[]) => {
+    if (isLoading || isProcessing || deleteRequest) return;
     const pdfs = incomingFiles.filter(
       (file) => file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'),
     );
@@ -187,11 +179,11 @@ export function FunctionPageContent({
     }
 
     setError('');
+    setDownloaded('');
     setIsLoading(true);
-    const loaded: UploadedPdf[] = [];
 
-    for (const [index, file] of pdfs.entries()) {
-      const id = `${file.name}-${file.lastModified}-${index + files.length}`;
+    // Only merging takes several files. Each card appears as soon as it's ready.
+    for (const file of tool.mode === 'merge' ? pdfs : pdfs.slice(0, 1)) {
       let bytes: ArrayBuffer;
       try {
         bytes = await file.arrayBuffer();
@@ -200,41 +192,21 @@ export function FunctionPageContent({
         setError(`Couldn’t read ${file.name}`);
         continue;
       }
-
-      let pages: number | null = null;
-      let preview: string | null = null;
-      let previewWidth: number | null = null;
-      let previewHeight: number | null = null;
-      try {
-        const document = await PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
-        pages = document.getPageCount();
-      } catch (cause) {
-        console.warn(`Could not inspect PDF structure for ${file.name}:`, cause);
-      }
-      try {
-        const inspected = await inspectPdf(file, index + files.length, bytes);
-        pages ??= inspected.pages;
-        preview = inspected.preview;
-        previewWidth = inspected.previewWidth;
-        previewHeight = inspected.previewHeight;
-      } catch (cause) {
-        console.warn(`Could not render PDF preview for ${file.name}:`, cause);
-      }
-      loaded.push({ id, name: file.name, size: file.size, pages, preview, previewWidth, previewHeight, bytes });
+      const loaded = await inspectPdf(file, bytes);
+      setFiles((current) => (tool.mode === 'merge' ? [...current, loaded] : [loaded]));
     }
 
-    setFiles((current) => (tool.mode === 'merge' ? [...current, ...loaded] : loaded));
     setIsLoading(false);
   };
+
+  useWindowFileDrop((dropped) => void addFiles(dropped));
 
   // Load files that were dropped on the home page.
   const addFilesRef = useRef(addFiles);
   useEffect(() => {
     const pending = takePendingFiles();
-    if (!pending.length) return;
-    const incoming = tool.mode === 'merge' ? pending : pending.slice(0, 1);
-    queueMicrotask(() => void addFilesRef.current(incoming));
-  }, [tool.mode]);
+    if (pending.length) queueMicrotask(() => void addFilesRef.current(pending));
+  }, []);
 
   const handleFileInput = (event: ChangeEvent<HTMLInputElement>) => {
     void addFiles(Array.from(event.target.files ?? []));
@@ -254,6 +226,7 @@ export function FunctionPageContent({
 
   const confirmDelete = () => {
     if (!deleteRequest) return;
+    setDownloaded('');
 
     if (deleteRequest.type === 'all') {
       clearFiles();
@@ -292,6 +265,7 @@ export function FunctionPageContent({
 
   const reorderFiles = (sourceId: string, targetId: string) => {
     if (sourceId === targetId) return;
+    setDownloaded('');
     setFiles((current) => {
       const sourceIndex = current.findIndex((file) => file.id === sourceId);
       const targetIndex = current.findIndex((file) => file.id === targetId);
@@ -304,6 +278,7 @@ export function FunctionPageContent({
   };
 
   const moveFileByKeyboard = (id: string, direction: -1 | 1) => {
+    setDownloaded('');
     setFiles((current) => {
       const sourceIndex = current.findIndex((file) => file.id === id);
       const targetIndex = sourceIndex + direction;
@@ -318,47 +293,38 @@ export function FunctionPageContent({
     setFiles([]);
     setError('');
     setProgress(0);
+    setDownloaded('');
   };
 
   const updateSetting = (key: string, value: string | boolean) => {
+    setDownloaded('');
     setSettings((current) => ({ ...current, [key]: value }));
   };
 
   const handleProcess = async () => {
     if (!files.length || isLoading || isProcessing) return;
     setError('');
+    setDownloaded('');
     setIsProcessing(true);
     setProgress(0);
 
+    const save = (blob: Blob, fileName: string) => {
+      downloadBlob(blob, fileName);
+      setDownloaded(fileName);
+    };
+
     try {
       const primaryFile = files[0];
-      const totalPages = primaryFile.pages ?? (await PDFDocument.load(primaryFile.bytes.slice(0), { ignoreEncryption: true })).getPageCount();
+      const totalPages = primaryFile.pages
+        ?? (await (await import('pdf-lib')).PDFDocument.load(primaryFile.bytes.slice(0), { ignoreEncryption: true })).getPageCount();
       const baseName = primaryFile.name.replace(/\.pdf$/i, '') || 'document';
 
       if (tool.mode === 'merge') {
         if (files.length < 2) throw new Error('Add at least 2 PDFs to merge');
-        const items: MergePdfItem[] = await Promise.all(files.map(async (file) => {
-          const document = await PDFDocument.load(file.bytes.slice(0), { ignoreEncryption: true });
-          return {
-            id: file.id,
-            name: file.name,
-            size: file.size,
-            pageCount: document.getPageCount(),
-            bytes: file.bytes,
-          };
-        }));
-        const mergedBytes = await mergePdfDocuments(items);
-        const mergedDoc = await PDFDocument.load(mergedBytes);
-        if (keepMetadata) {
-          const sourceDoc = await PDFDocument.load(primaryFile.bytes.slice(0), { ignoreEncryption: true });
-          mergedDoc.setTitle(sourceDoc.getTitle() || baseName);
-          if (sourceDoc.getAuthor()) mergedDoc.setAuthor(sourceDoc.getAuthor()!);
-          if (sourceDoc.getSubject()) mergedDoc.setSubject(sourceDoc.getSubject()!);
-          const keywords = sourceDoc.getKeywords();
-          if (keywords) mergedDoc.setKeywords(keywords.split(/[ ,]+/).filter(Boolean));
-        }
-        let output = await mergedDoc.save({ useObjectStreams: true });
+        const { mergePdfDocuments } = await import('@/lib/pdf-merger');
+        let output = await mergePdfDocuments(files, keepMetadata ? baseName : undefined);
         if (compressPdf) {
+          const { compressPdfDocument } = await import('@/lib/pdf-compressor');
           const compressed = await compressPdfDocument({
             pdfBytes: output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength) as ArrayBuffer,
             level: 'medium',
@@ -367,7 +333,7 @@ export function FunctionPageContent({
           // Re-rendering pages can make text documents bigger; keep whichever is smaller.
           if (compressed.compressedBytes.byteLength < output.byteLength) output = compressed.compressedBytes;
         }
-        downloadBlob(new Blob([output as BlobPart], { type: 'application/pdf' }), `${baseName}_merged.pdf`);
+        save(new Blob([output as BlobPart], { type: 'application/pdf' }), `${baseName}_merged.pdf`);
       } else if (tool.mode === 'numbering') {
         const ranges = String(settings.numberRange ?? '').trim()
           ? parsePageRanges(String(settings.numberRange), totalPages)
@@ -412,6 +378,7 @@ export function FunctionPageContent({
           skipFirstPage: settings.skipFirstPage === true,
           excludedPages: '',
         };
+        const { processPdfDocument } = await import('@/lib/pdf-processor');
         const output = await processPdfDocument({
           pdfBytes: primaryFile.bytes,
           rules,
@@ -419,11 +386,12 @@ export function FunctionPageContent({
           styles,
           fontsMap: new Map(PRESET_FONTS.map((font) => [font.id, font])),
         });
-        downloadBlob(new Blob([output as BlobPart], { type: 'application/pdf' }), `${baseName}_numbered.pdf`);
+        save(new Blob([output as BlobPart], { type: 'application/pdf' }), `${baseName}_numbered.pdf`);
       } else if (tool.mode === 'split') {
         const method = String(settings.splitMethod);
         const rotation = Number(settings.splitRotation) || 0;
         const rotations = new Map(Array.from({ length: totalPages }, (_, index) => [index + 1, rotation]));
+        const { extractSelectedPages, splitByRanges, splitPdfAllPages } = await import('@/lib/pdf-splitter');
         let output: Blob;
         if (method === 'all') {
           output = await splitPdfAllPages(primaryFile.bytes, primaryFile.name, rotations);
@@ -441,13 +409,14 @@ export function FunctionPageContent({
               rotations,
             );
             output = result.blob;
-            downloadBlob(output, result.downloadName);
+            save(output, result.downloadName);
             return;
           }
         }
-        downloadBlob(output, `${baseName}_split_pages.zip`);
+        save(output, `${baseName}_split_pages.zip`);
       } else if (tool.mode === 'compress') {
         const levelMap: Record<string, CompressionLevel> = { quality: 'basic', medium: 'medium', small: 'small' };
+        const { compressPdfDocument } = await import('@/lib/pdf-compressor');
         const result = await compressPdfDocument({
           pdfBytes: primaryFile.bytes,
           level: levelMap[String(settings.compressionLevel)] ?? 'medium',
@@ -456,7 +425,7 @@ export function FunctionPageContent({
         if (result.compressedSize >= result.originalSize) {
           throw new Error(`Compressing didn’t make this file smaller (${formatBytes(result.originalSize)} to ${formatBytes(result.compressedSize)}), so nothing was downloaded. Keep using the original.`);
         }
-        downloadBlob(new Blob([result.compressedBytes as BlobPart], { type: 'application/pdf' }), `${baseName}_compressed.pdf`);
+        save(new Blob([result.compressedBytes as BlobPart], { type: 'application/pdf' }), `${baseName}_compressed.pdf`);
       } else if (tool.mode === 'watermark') {
         const watermark: WatermarkSettings = {
           text: String(settings.watermarkText).trim(),
@@ -471,15 +440,18 @@ export function FunctionPageContent({
         };
         if (!watermark.text) throw new Error('Enter watermark text before you start');
         if (watermark.scope === 'custom') parsePageRanges(watermark.customPages, totalPages);
+        const { applyWatermarkToPdf } = await import('@/lib/pdf-watermark');
         const output = await applyWatermarkToPdf({
           pdfBytes: primaryFile.bytes,
           watermark,
           fontsMap: new Map(PRESET_FONTS.map((font) => [font.id, font])),
         });
-        downloadBlob(new Blob([output as BlobPart], { type: 'application/pdf' }), `${baseName}_watermarked.pdf`);
+        save(new Blob([output as BlobPart], { type: 'application/pdf' }), `${baseName}_watermarked.pdf`);
       } else if (tool.mode === 'pdf2jpg') {
+        const { default: JSZip } = await import('jszip');
         const pdfjs = await getPdfJs();
-        const document = await pdfjs.getDocument({ data: new Uint8Array(primaryFile.bytes.slice(0)) }).promise;
+        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(primaryFile.bytes.slice(0)) });
+        const document = await loadingTask.promise;
         const zip = new JSZip();
         const format = String(settings.imageFormat) === 'png' ? 'png' : 'jpeg';
         const extension = format === 'png' ? 'png' : 'jpg';
@@ -500,8 +472,9 @@ export function FunctionPageContent({
           zip.file(`${baseName}_page_${String(pageNumber).padStart(String(document.numPages).length, '0')}.${extension}`, blob);
           setProgress(Math.round(((pageIndex + 1) / imagePages.length) * 100));
         }
+        await loadingTask.destroy();
         const output = await zip.generateAsync({ type: 'blob' });
-        downloadBlob(output, `${baseName}_images.zip`);
+        save(output, `${baseName}_images.zip`);
       }
     } catch (cause) {
       console.error(`Failed to process ${tool.mode} PDF:`, cause);
@@ -577,7 +550,6 @@ export function FunctionPageContent({
             </button>
             <p className={styles.dropHint}>or drag and drop a PDF here</p>
           </div>
-          <p className={styles.fileNote}>Up to 100 MB per file</p>
           {error && <p className={styles.uploadError} role="alert">{error}</p>}
         </section>
       ) : (
@@ -608,6 +580,7 @@ export function FunctionPageContent({
                     dialogReturnFocus.current = event.currentTarget;
                     setDeleteRequest({ type: 'all' });
                   }}
+                  disabled={isLoading}
                   aria-label="Clear all"
                 >
                   <DeleteIcon size={16} />
@@ -632,11 +605,13 @@ export function FunctionPageContent({
                   className={`${styles.uploadedFileCard} ${draggedFileId === file.id ? styles.uploadedFileCardDragging : ''} ${dropTargetId === file.id ? styles.uploadedFileCardDropTarget : ''}`}
                   key={file.id}
                   onDragOver={(event) => {
+                    if (event.dataTransfer.types.includes('Files')) return;
                     event.preventDefault();
                     setDropTargetId(file.id);
                   }}
                   onDragLeave={() => setDropTargetId((current) => current === file.id ? null : current)}
                   onDrop={(event) => {
+                    if (event.dataTransfer.types.includes('Files')) return;
                     event.preventDefault();
                     const sourceId = event.dataTransfer.getData('text/plain') || draggedFileId;
                     if (sourceId) reorderFiles(sourceId, file.id);
@@ -733,19 +708,25 @@ export function FunctionPageContent({
                     <input
                       type="checkbox"
                       checked={compressPdf}
-                      onChange={(event) => setCompressPdf(event.target.checked)}
+                      onChange={(event) => {
+                        setCompressPdf(event.target.checked);
+                        setDownloaded('');
+                      }}
                     />
                     <span className={styles.toggleTrack} aria-hidden="true"><span /></span>
                     <span className={styles.settingsOptionCopy}>
                       <strong>Compress PDF</strong>
-                      <small>Reduce file size while keeping image quality</small>
+                      <small>Smaller file, but its text can no longer be selected</small>
                     </span>
                   </label>
                   <label className={styles.settingsToggle}>
                     <input
                       type="checkbox"
                       checked={keepMetadata}
-                      onChange={(event) => setKeepMetadata(event.target.checked)}
+                      onChange={(event) => {
+                        setKeepMetadata(event.target.checked);
+                        setDownloaded('');
+                      }}
                     />
                     <span className={styles.toggleTrack} aria-hidden="true"><span /></span>
                     <span className={styles.settingsOptionCopy}>
@@ -758,6 +739,7 @@ export function FunctionPageContent({
                 <ModeSettings mode={tool.mode} settings={settings} onChange={updateSetting} />
               )}
 
+              <p className={styles.settingsHelp} role="status">{downloaded && `Downloaded ${downloaded}`}</p>
             </div>
             <button type="button" className={styles.processButton} disabled={!canProcess} onClick={() => void handleProcess()}>
               {isProcessing ? <LoaderCircle size={17} className={styles.loadingIcon} aria-hidden="true" /> : <FileText size={17} aria-hidden="true" />}
@@ -971,7 +953,7 @@ function ModeSettings({
             { value: 'small', label: 'Smallest file' },
           ]}
         />
-        <p className={styles.settingsHelp}>Choose the balance between file size and sharpness</p>
+        <p className={styles.settingsHelp}>Pages are saved as images, so text can no longer be selected</p>
       </div>
     );
   }
@@ -1049,132 +1031,4 @@ function ModeSettings({
   }
 
   return null;
-}
-
-export function ColorField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className={styles.settingField}>
-      {label}
-      <span className={styles.colorControl}>
-        <input type="color" value={value} onChange={(event) => onChange(event.target.value)} />
-        <span className={styles.colorValue} aria-hidden="true">{value.toUpperCase()}</span>
-      </span>
-    </label>
-  );
-}
-
-type DropdownChoice = { value: string; label: string };
-
-export function DropdownField({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: DropdownChoice[];
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const id = useId();
-  const rootRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const [isOpen, setIsOpen] = useState(false);
-  const selectedOption = options.find((option) => option.value === value) ?? options[0];
-
-  useEffect(() => {
-    if (!isOpen) return;
-    menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitemradio"]')?.focus();
-
-    const handlePointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setIsOpen(false);
-    };
-    const handleEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-
-    document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [isOpen]);
-
-  const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? []);
-    const currentIndex = items.indexOf(event.currentTarget);
-    let nextIndex: number | null = null;
-
-    if (event.key === 'ArrowDown') nextIndex = (currentIndex + 1) % items.length;
-    if (event.key === 'ArrowUp') nextIndex = (currentIndex - 1 + items.length) % items.length;
-    if (event.key === 'Home') nextIndex = 0;
-    if (event.key === 'End') nextIndex = items.length - 1;
-
-    if (nextIndex !== null) {
-      event.preventDefault();
-      items[nextIndex]?.focus();
-    }
-  };
-
-  const chooseOption = (option: DropdownChoice) => {
-    onChange(option.value);
-    setIsOpen(false);
-    window.requestAnimationFrame(() => triggerRef.current?.focus());
-  };
-
-  return (
-    <div className={`${styles.settingField} ${styles.dropdownField}`} ref={rootRef}>
-      <span className={styles.settingFieldLabel} id={`${id}-label`}>{label}</span>
-      <button
-        ref={triggerRef}
-        type="button"
-        className={styles.dropdownTrigger}
-        aria-labelledby={`${id}-label ${id}-value`}
-        aria-haspopup="menu"
-        aria-expanded={isOpen}
-        aria-controls={`${id}-menu`}
-        onClick={() => setIsOpen((current) => !current)}
-        onKeyDown={(event) => {
-          if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !isOpen) {
-            event.preventDefault();
-            setIsOpen(true);
-          }
-        }}
-      >
-        <span id={`${id}-value`}>{selectedOption.label}</span>
-        <ChevronDown size={16} aria-hidden="true" className={isOpen ? styles.dropdownChevronOpen : ''} />
-      </button>
-      {isOpen && (
-        <div ref={menuRef} id={`${id}-menu`} className={styles.dropdownMenu} role="menu" aria-labelledby={`${id}-label`}>
-          {options.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              role="menuitemradio"
-              aria-checked={option.value === value}
-              className={styles.dropdownOption}
-              onClick={() => chooseOption(option)}
-              onKeyDown={handleMenuKeyDown}
-            >
-              <span>{option.label}</span>
-              {option.value === value && <Check size={16} aria-hidden="true" />}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
 }

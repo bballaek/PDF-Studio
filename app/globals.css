@@ -9,7 +9,6 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: "Allo", var(--font-anuphan), sans-serif;
-  --font-mono: var(--font-geist-mono), monospace;
   --color-gray-background: var(--color-gray-background);
   --color-gray-100: var(--color-gray-100);
   --color-gray-200: var(--color-gray-200);

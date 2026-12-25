@@ -22,7 +22,9 @@ import {
 } from '@/lib/image-splitter';
 import { takePendingFiles } from '@/lib/pending-files';
 import { DeleteIcon, FolderFileIcon, JpgFileIcon, PngFileIcon } from '../page/FileIcons';
-import { downloadBlob, DropdownField, formatBytes } from './FunctionPageContent';
+import { downloadBlob, formatBytes } from '@/lib/download';
+import { useWindowFileDrop } from '../useWindowFileDrop';
+import { DropdownField } from './fields';
 import styles from '../page/page.module.css';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -51,6 +53,7 @@ export function ImageSplitterContent({
   const [orientation, setOrientation] = useState<Orientation>('portrait');
   const [exporting, setExporting] = useState<'png' | 'pdf' | null>(null);
   const [progress, setProgress] = useState(0);
+  const [downloaded, setDownloaded] = useState('');
 
   const selectFiles = (incoming: File[]) => {
     if (!incoming.length || exporting) return;
@@ -64,6 +67,7 @@ export function ImageSplitterContent({
     element.onload = () => {
       setImage({ element, url, file });
       setError('');
+      setDownloaded('');
     };
     element.onerror = () => {
       URL.revokeObjectURL(url);
@@ -71,6 +75,8 @@ export function ImageSplitterContent({
     };
     element.src = url;
   };
+
+  useWindowFileDrop(selectFiles);
 
   // Release the previous preview when the image changes or the page closes.
   useEffect(() => {
@@ -113,12 +119,17 @@ export function ImageSplitterContent({
   const handleExport = async (kind: 'png' | 'pdf') => {
     if (!image || !grid || exporting) return;
     setError('');
+    setDownloaded('');
     setProgress(0);
     setExporting(kind);
     const name = image.file.name.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80) || 'image';
     try {
-      if (kind === 'png') downloadBlob(await exportPngZip(image.element, grid, name, setProgress), `${name}_split.zip`);
-      else downloadBlob(await exportPdf(image.element, grid, setProgress), `${name}_split.pdf`);
+      const fileName = `${name}_split.${kind === 'png' ? 'zip' : 'pdf'}`;
+      const output = kind === 'png'
+        ? await exportPngZip(image.element, grid, name, setProgress)
+        : await exportPdf(image.element, grid, setProgress);
+      downloadBlob(output, fileName);
+      setDownloaded(fileName);
     } catch (cause) {
       console.error('Failed to split image:', cause);
       setError(cause instanceof Error ? cause.message : 'Couldn’t export the pieces. Please try again.');
@@ -235,7 +246,7 @@ export function ImageSplitterContent({
           </section>
 
           <aside className={styles.settingsPanel} aria-label={`${tool.title} settings`}>
-            <div className={styles.settingsPanelInner}>
+            <div className={styles.settingsPanelInner} onChange={() => setDownloaded('')} onClick={() => setDownloaded('')}>
               <h2 className={styles.settingsTitle}>{tool.title} settings</h2>
               <div className={styles.modeSettings}>
                 <div className={styles.qrPair}>
@@ -296,6 +307,7 @@ export function ImageSplitterContent({
               </div>
             </div>
             {error && <p className={styles.uploadError} role="alert">{error}</p>}
+            <p className={styles.settingsHelp} role="status">{downloaded && `Downloaded ${downloaded}`}</p>
             <button type="button" className={styles.processButton} disabled={!grid || Boolean(exporting)} onClick={() => void handleExport('pdf')}>
               {exporting === 'pdf' ? <LoaderCircle size={17} className={styles.loadingIcon} aria-hidden="true" /> : <Download size={17} aria-hidden="true" />}
               {exporting === 'pdf' ? `Creating PDF ${progress}%` : 'Download PDF'}

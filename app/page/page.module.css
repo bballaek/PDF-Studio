@@ -19,7 +19,6 @@
   --font-thai: var(--font-anuphan), "Allo", sans-serif;
   --font-english: "Allo", var(--font-anuphan), sans-serif;
   --font-sans: "Allo", var(--font-anuphan), sans-serif;
-  --font-code: var(--font-geist-mono), monospace;
 
   /* Caption */
   --type-caption-size: 0.75rem;

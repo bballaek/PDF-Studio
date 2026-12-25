@@ -3,18 +3,14 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { ArrowRight, Lock } from "lucide-react";
+import { formatBytes } from "@/lib/download";
 import { setPendingFiles } from "@/lib/pending-files";
+import { useWindowFileDrop } from "../useWindowFileDrop";
 import { IMAGE_ACCEPT, isImage } from "@/lib/image-files";
 import { isDocx, isLegacyDoc, LEGACY_DOC_MESSAGE, WORD_ACCEPT } from "@/lib/word-files";
 import { DocFileIcon, FolderFileIcon, JpgFileIcon, PdfFileIcon, PngFileIcon } from "./FileIcons";
 import type { Tool } from "./ToolCatalog";
 import styles from "./page.module.css";
-
-function formatBytes(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 export function HomeUpload({ tools }: { tools: Tool[] }) {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -64,6 +60,8 @@ export function HomeUpload({ tools }: { tools: Tool[] }) {
       );
     }
   };
+
+  useWindowFileDrop(selectFiles);
 
   const handleDrop = (event: DragEvent<HTMLElement>) => {
     event.preventDefault();
