@@ -2484,6 +2484,17 @@
   animation: none;
 }
 
+/* One ninth of the cycle: out, hold, back. */
+@keyframes artTurn {
+  0%, 11%, 100% {
+    transform: translate(0, 0);
+  }
+
+  3.5%, 8% {
+    transform: translate(var(--move));
+  }
+}
+
 /* The tile having its turn, or under the pointer, stands on green. It fades a
    second base in: blending the fills themselves flashed black. */
 .artLit {
