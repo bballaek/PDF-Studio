@@ -1,86 +1,46 @@
 export type NumberFormatType = 'arabic' | 'thai' | 'roman_lower' | 'roman_upper' | 'letter';
 
-export type NumberingMode = 'continuous' | 'restart' | 'custom_start' | 'none';
-
-export type FontSource = 'preset';
+export type NumberingMode = 'continuous' | 'custom_start';
 
 export interface FontItem {
   id: string;
   name: string;
   family: string;
-  source: FontSource;
-  url?: string;
-  buffer?: ArrayBuffer;
-  style?: string;
+  url: string;
 }
 
 export interface PageRangeRule {
   id: string;
   title: string;
-  enabled: boolean;
   startPage: number;
   endPage: number;
-  
-  // Page numbering settings for this range
+
+  // Page numbering for this range
   pageNumberingMode: NumberingMode;
   customStartNumber: number;
   numberFormat: NumberFormatType;
-  
+
   // Header slots
   headerLeft: string;
   headerCenter: string;
   headerRight: string;
-  
+
+  // Slots across the middle of the page
+  middleLeft?: string;
+  middleCenter?: string;
+  middleRight?: string;
+
   // Footer slots
   footerLeft: string;
   footerCenter: string;
   footerRight: string;
-  
-  // Custom styling overrides for this rule (optional)
-  overrideStyles?: boolean;
-  fontSize?: number;
-  textColor?: string;
-  fontId?: string;
-  headerBgColor?: string;
-  footerBgColor?: string;
-  headerBgEnabled?: boolean;
-  footerBgEnabled?: boolean;
 }
 
-export interface PositionSettings {
-  topMargin: number;      // pt from top edge
-  bottomMargin: number;   // pt from bottom edge
-  leftMargin: number;     // pt from left edge
-  rightMargin: number;    // pt from right edge
-  headerYOffset: number;  // fine tuning
-  footerYOffset: number;  // fine tuning
-  showDividers: boolean;  // horizontal rule lines
-  dividerColor: string;
-  dividerWidth: number;
-  
-  // Background Colors for Header
-  headerBgEnabled: boolean;
-  headerBgColor: string;
-  headerBgHeight: number;
-  headerBgOpacity: number;
-  headerBgFullWidth: boolean;
-  
-  // Background Colors for Footer
-  footerBgEnabled: boolean;
-  footerBgColor: string;
-  footerBgHeight: number;
-  footerBgOpacity: number;
-  footerBgFullWidth: boolean;
-}
-
-export interface GlobalStyleSettings {
+export interface TextStyleSettings {
   fontId: string;
-  fontSize: number;       // default 12pt
-  textColor: string;      // default #1e293b
-  opacity: number;        // 0 to 1
-  bold: boolean;
+  fontSize: number;
+  textColor: string;      // #rrggbb
   skipFirstPage: boolean; // e.g. skip cover
-  excludedPages: string;  // comma separated, e.g. "1, 3"
 }
 
 export type AppMode = 'numbering' | 'merge' | 'split' | 'compress' | 'compressdoc' | 'watermark' | 'pdf2jpg' | 'qrcode' | 'splitimage';
@@ -99,5 +59,4 @@ export interface WatermarkSettings {
   fontId: string;
   scope: WatermarkScope;
   customPages: string;    // e.g. "1-5, 8"
-  angle: number;          // in degrees, e.g. -45
 }

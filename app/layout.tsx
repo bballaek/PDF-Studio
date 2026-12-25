@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
-import { Anuphan, Sarabun, Prompt } from "next/font/google";
-import "allo-font";
+import { Anuphan, Nunito, Sarabun, Prompt } from "next/font/google";
 import "./globals.css";
+
+// Latin text is rounded: SF Pro Rounded where it is installed, Nunito elsewhere.
+const nunito = Nunito({
+  subsets: ["latin"],
+  variable: "--font-nunito",
+  display: "swap",
+});
 
 const anuphan = Anuphan({
   weight: ["300", "400", "500", "600", "700"],
@@ -28,17 +34,9 @@ const prompt = Prompt({
 });
 
 export const metadata: Metadata = {
-  title: "PDF Studio | All-in-one PDF tools",
+  title: "Toolbox | All-in-one PDF tools",
   description: "Number, merge, split, compress, watermark, and convert PDF files on your device.",
-  icons: {
-    icon: [
-      { url: "/favicon.ico" },
-      { url: "/image/favicon.ico" },
-      { url: "/image/logo.png", type: "image/png" },
-    ],
-    shortcut: "/favicon.ico",
-    apple: "/image/logo.png",
-  },
+  openGraph: { siteName: "Toolbox", type: "website" },
 };
 
 export default function RootLayout({
@@ -49,18 +47,16 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${anuphan.variable} ${sarabun.variable} ${prompt.variable} h-full antialiased`}
+      className={`${nunito.variable} ${anuphan.variable} ${sarabun.variable} ${prompt.variable} h-full antialiased`}
     >
-      <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="icon" href="/image/logo.png" type="image/png" />
-        <link rel="apple-touch-icon" href="/image/logo.png" />
-      </head>
       <body className="min-h-full flex flex-col font-sans bg-background text-foreground">
         <div className="flex-1 flex flex-col">{children}</div>
-        <footer className="py-5 text-center text-xs text-zinc-500 dark:text-zinc-400 bg-white/50 dark:bg-zinc-900/50 backdrop-blur-xs">
+        <footer className="py-5 text-center text-base text-ink-secondary">
           <p className="font-medium tracking-wide">
-            © 2026 Aekkarat W. All rights reserved.
+            Crafted tools by Aekkarat W.{" "}
+            <a className="underline underline-offset-2" href="https://aekkarat.com" target="_blank" rel="noreferrer">
+              aekkarat.com
+            </a>
           </p>
         </footer>
       </body>

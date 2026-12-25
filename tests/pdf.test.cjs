@@ -1,10 +1,12 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { PDFDocument, StandardFonts, degrees } = require('pdf-lib');
+const JSZip = require('jszip');
 const { lib, arrayBuffer, textOnScreen, encryptedPdf } = require('./helpers.cjs');
 
 const { mergePdfDocuments } = lib('pdf-merger');
-const { extractSelectedPages } = lib('pdf-splitter');
+const { extractSelectedPages, splitBySize, splitIntoParts } = lib('pdf-splitter');
+const { formatPageList, parseSplitPoints, partsStartingAt } = lib('page-ranges');
 const { processPdfDocument } = lib('pdf-processor');
 const { applyWatermarkToPdf } = lib('pdf-watermark');
 const { PRESET_FONTS } = lib('font-manager');
@@ -33,6 +35,30 @@ test('extract keeps only the chosen pages', async () => {
   const { blob } = await extractSelectedPages(arrayBuffer(await threePages()), [1, 3], false, 'a.pdf');
   const items = await textOnScreen(new Uint8Array(await blob.arrayBuffer()));
   assert.deepEqual(items.map((item) => item.text), ['one', 'three']);
+});
+
+const partNames = async (blob) => Object.keys((await JSZip.loadAsync(await blob.arrayBuffer())).files).sort();
+
+test('split points become consecutive parts', async () => {
+  assert.deepEqual(partsStartingAt(parseSplitPoints('3, 1', 5), 5), [[1, 1], [2, 3], [4, 5]]);
+  assert.throws(() => parseSplitPoints('5', 5));
+  const blob = await splitIntoParts(arrayBuffer(await threePages()), [[1, 2], [3, 3]], 'a.pdf');
+  assert.deepEqual(await partNames(blob), ['a-page-3.pdf', 'a-pages-1-2.pdf']);
+});
+
+test('picked pages are written as ranges', () => {
+  assert.equal(formatPageList([6, 2, 1, 3]), '1-3, 6');
+});
+
+test('splitting by size keeps every part under the limit', async () => {
+  const bytes = arrayBuffer(await threePages());
+  const onePage = await extractSelectedPages(bytes, [1], false, 'a.pdf');
+  const limit = onePage.blob.size + 20;
+  const zip = await JSZip.loadAsync(await (await splitBySize(bytes, limit, 'a.pdf')).arrayBuffer());
+  const sizes = await Promise.all(Object.values(zip.files).map(async (file) => (await file.async('uint8array')).length));
+  assert.equal(sizes.length, 3);
+  assert.ok(sizes.every((size) => size <= limit));
+  await assert.rejects(splitBySize(bytes, 10, 'a.pdf'), /over the size limit/);
 });
 
 test('merging an encrypted PDF never returns blank pages', async () => {
